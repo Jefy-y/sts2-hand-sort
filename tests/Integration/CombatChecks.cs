@@ -77,10 +77,12 @@ internal sealed partial class CombatChecks
             if (restart)
             {
                 await combat.CheckRestart();
+                await combat.CheckSelectedTransformation(); // Sorting off.
                 return;
             }
 
             combat.CheckFirstLaunch();
+            await combat.CheckSelectedTransformation(); // Sorting on.
             await combat.CheckLanguages();
             await combat.CheckUnrelatedChild();
             combat.CheckSilentCostChange();
@@ -156,6 +158,22 @@ internal sealed partial class CombatChecks
         Expect(_strike, _bash, _defend, _inflame);
         Choose("Energy");
         Expect(_inflame, _strike, _defend, _bash);
+    }
+
+    private async Task CheckSelectedTransformation()
+    {
+        // BEGONE! selects a card first. Selection moves the same card node into a new holder.
+        var strike = _state.CreateCard<StrikeIronclad>(_player);
+        await Generate(strike);
+        await Select(false, strike);
+        var minion = _state.CreateCard<MinionStrike>(_player);
+        CardCmd.Upgrade(minion, CardPreviewStyle.HorizontalLayout);
+        await CardCmd.Transform(strike, minion, CardPreviewStyle.HorizontalLayout);
+        await Frames(40);
+        Check(_pile.Cards.SequenceEqual([_defend, _bash, _inflame, minion]) &&
+            _hand.GetCardHolder(minion)?.CardNode?.Model == minion, "selected card did not finish transforming");
+        await CardCmd.Discard(_context, minion);
+        await Frames(32);
     }
 
     private async Task<CardModel> CheckTransformation()

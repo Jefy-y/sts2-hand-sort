@@ -66,7 +66,9 @@ internal static class HandPatches
     [HarmonyPostfix, HarmonyPatch(typeof(NHandCardHolder), "OnModelChanged")]
     private static void AfterReplacement(NHandCardHolder __instance)
     {
-        if (_session != null && __instance.GetParent() == _session.Ui.Hand.CardHolderContainer)
+        // Selection can move a card to a new holder while the freed one still receives ModelChanged.
+        if (_session != null && GodotObject.IsInstanceValid(__instance) &&
+            __instance.GetParent() == _session.Ui.Hand.CardHolderContainer)
             _session.RequestRefresh();
     }
 

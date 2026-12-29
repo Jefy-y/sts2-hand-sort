@@ -1,0 +1,14 @@
+Sortuj karty w ręce według typu lub aktualnego kosztu energii. Każda dobrana karta od razu trafia na swoje miejsce.
+
+[h2]Jak korzystać z moda[/h2]
+W menu nad przyciskiem końca tury wybierz „[b]Typ[/b]” lub „[b]Energia[/b]”. Kliknij „[b]Sort. wył.[/b]”, aby włączyć sortowanie. Kliknij zielony przycisk „[b]Sort. wł.[/b]”, aby przywrócić pierwotną kolejność kart. Gra zapamiętuje oba ustawienia nawet po ponownym uruchomieniu.
+
+[b]Klawisze numeryczne odpowiadają kolejności kart na ekranie.[/b] Po dobraniu karty lub obniżeniu jej kosztu może się zmienić klawisz, którym ją zagrasz.
+
+Zmienia się tylko to, co widzisz. Efekty kart nadal uwzględniają pierwotną kolejność, a pozostali gracze w drużynie mogą grać bez tego moda.
+
+Wymaga gry Slay the Spire 2 w wersji 0.111.1 lub nowszej. Nie wymaga innych modów. Hand Sort obsługuje 17 języków. Język przycisków i podpowiedzi jest taki sam jak język gry.
+
+W komentarzach możesz zadawać pytania, zgłaszać błędy i proponować poprawki do tłumaczenia!
+
+[url=https://github.com/Jefy-y/sts2-hand-sort]Kod źródłowy[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Zgłoś problem[/url]

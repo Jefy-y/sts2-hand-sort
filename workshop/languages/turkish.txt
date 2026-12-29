@@ -1,0 +1,14 @@
+Elindeki kartları türlerine veya mevcut enerji bedellerine göre sırala. Çektiğin her kart anında yerini alır.
+
+[h2]Nasıl kullanılır?[/h2]
+Turu bitirme düğmesinin üstündeki menüden [b]Tür[/b] veya [b]Enerji[/b] seçeneğini işaretle. Sıralamayı açmak için [b]Sırasız[/b] düğmesine tıkla. Kartları yeniden ilk sıralarında görmek için yeşil [b]Sıralı[/b] düğmesine tıkla. Oyunu yeniden açtığında her iki ayar da korunur.
+
+[b]Sayı tuşları, kartların ekrandaki sırasına göre çalışır.[/b] Bir kart çektiğinde veya bir kartın bedelini düşürdüğünde, o kartı oynamak için kullanacağın tuş değişebilir.
+
+Kartların sırası yalnızca senin ekranında değişir. Kart etkileri hâlâ ilk sıralamayı esas alır ve takım arkadaşların bu modu kurmadan oynayabilir.
+
+Slay the Spire 2 sürüm 0.111.1 veya üzeri gerekir. Başka bir moda ihtiyaç yoktur. Hand Sort 17 dili destekler. Düğmeler ve ipuçları oyunun dilinde görünür.
+
+Sorularını, hata bildirimlerini ve çeviri önerilerini yorumlarda paylaşabilirsin!
+
+[url=https://github.com/Jefy-y/sts2-hand-sort]Kaynak kodu[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Sorun bildir[/url]

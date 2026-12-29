@@ -1,0 +1,14 @@
+Sortiere deine Hand nach Kartentyp oder aktuellen Energiekosten. Jede Karte, die du ziehst, rutscht direkt an die richtige Stelle.
+
+[h2]So geht’s[/h2]
+Wähle im Menü über der Schaltfläche zum Beenden deines Zuges [b]Typ[/b] oder [b]Energie[/b]. Klicke auf [b]Unsortiert[/b], um deine Hand zu sortieren. Klicke auf die grüne Schaltfläche [b]Sortiert[/b], um wieder die ursprüngliche Reihenfolge zu sehen. Das Spiel merkt sich beide Einstellungen auch nach einem Neustart.
+
+[b]Die Zifferntasten folgen der angezeigten Kartenreihenfolge.[/b] Wenn du eine Karte ziehst oder ihre Kosten senkst, kann sich die Taste ändern, mit der du sie ausspielst.
+
+Nur die Anzeige deiner Hand ändert sich. Für Karteneffekte gilt weiterhin die ursprüngliche Reihenfolge. Deine Teammitglieder können auch ohne die Mod mitspielen.
+
+Du brauchst Slay the Spire 2 ab Version 0.111.1. Weitere Mods sind nicht erforderlich. Hand Sort unterstützt 17 Sprachen. Schaltflächen und Tooltips erscheinen in der Sprache des Spiels.
+
+Fragen, Fehlermeldungen und Übersetzungsvorschläge sind in den Kommentaren willkommen!
+
+[url=https://github.com/Jefy-y/sts2-hand-sort]Quellcode[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Problem melden[/url]

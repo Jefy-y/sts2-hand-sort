@@ -1,0 +1,14 @@
+Triez votre main par type de carte ou par coût actuel en énergie. Chaque carte que vous piochez se glisse directement à sa place.
+
+[h2]Mode d’emploi[/h2]
+Dans le menu au-dessus du bouton de fin de tour, choisissez [b]Type[/b] ou [b]Énergie[/b]. Cliquez sur [b]Tri inactif[/b] pour trier votre main. Pour retrouver l’ordre initial, cliquez sur le bouton vert [b]Tri actif[/b]. Le jeu conserve ces deux réglages d’une session à l’autre.
+
+[b]Les touches numériques suivent l’ordre des cartes à l’écran.[/b] Quand vous piochez une carte ou réduisez son coût, la touche qui permet de la jouer peut changer.
+
+Seul l’affichage de votre main change. Les effets des cartes tiennent toujours compte de l’ordre initial et vos coéquipiers peuvent jouer sans le mod.
+
+Nécessite la version 0.111.1 ou ultérieure de Slay the Spire 2. Aucun autre mod n’est requis. Hand Sort est disponible en 17 langues. Les boutons et les infobulles s’affichent dans la langue du jeu.
+
+N’hésitez pas à poser vos questions, à signaler des bugs ou à suggérer des traductions dans les commentaires !
+
+[url=https://github.com/Jefy-y/sts2-hand-sort]Code source[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Signaler un problème[/url]

@@ -1,0 +1,14 @@
+Urutkan kartu di tangan berdasarkan tipe kartu atau biaya energi saat ini. Setiap kartu yang kamu tarik akan langsung bergeser ke posisi yang sesuai.
+
+[h2]Cara pakai[/h2]
+Pilih [b]Tipe[/b] atau [b]Energi[/b] dari menu di atas tombol Akhiri Giliran. Klik [b]Urutan asli[/b] untuk mulai mengurutkan kartu. Klik tombol hijau [b]Terurut[/b] untuk melihat urutan semula. Kedua pengaturan ini tetap tersimpan saat kamu membuka game lagi.
+
+[b]Tombol angka mengikuti urutan kartu di layar.[/b] Setelah kamu menarik kartu atau biaya energi suatu kartu berkurang, tombol untuk memainkan kartu yang sama bisa berubah.
+
+Hanya tampilan di layarmu yang berubah. Efek kartu tetap mengacu pada urutan asli, dan teman satu tim bisa bermain bersamamu tanpa memasang mod ini.
+
+Memerlukan Slay the Spire 2 versi 0.111.1 atau yang lebih baru. Tidak perlu mod lain. Hand Sort mendukung 17 bahasa. Teks tombol dan tooltip mengikuti pengaturan bahasa game.
+
+Silakan tulis pertanyaan, laporan bug, atau saran terjemahan di kolom komentar!
+
+[url=https://github.com/Jefy-y/sts2-hand-sort]Kode sumber[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Laporkan masalah[/url]

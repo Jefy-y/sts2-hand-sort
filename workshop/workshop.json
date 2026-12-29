@@ -1,8 +1,12 @@
 {
   "title": "Hand Sort",
-  "description": "Sort your combat hand by type or current energy cost and restore its normal order with one click.",
-  "visibility": "private",
-  "tags": [],
+  "description": "Sort your hand by card type or current energy cost. New cards slide straight into place as you draw them.\n\n[h2]How to use it[/h2]\nAbove End Turn, choose [b]Type[/b] or [b]Energy[/b] from the menu. Click [b]Sort off[/b] to start sorting. Click the green [b]Sort on[/b] button to see the original order again. Both settings carry over when you restart the game.\n\n[b]Number keys follow the cards you see.[/b] Drawing a card or lowering its cost can change which key plays it.\n\nOnly your view changes. Card effects still use the original order, and your teammates can play without the mod.\n\nRequires Slay the Spire 2 version 0.111.1 or later. No other mods required. Hand Sort supports 17 languages. Buttons and tooltips follow your game language.\n\nQuestions, bug reports and translation suggestions are welcome in the comments!\n\n[url=https://github.com/Jefy-y/sts2-hand-sort]Source code[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Report an issue[/url]",
+  "visibility": "public",
+  "changeNote": "Hand Sort 0.1.1 — Fixed a bug that could leave a card glowing white and cause a multiplayer desync when playing the Regent’s BEGONE!",
+  "tags": [
+    "QoL",
+    "Utility"
+  ],
   "dependencies": [],
   "contentDescriptors": []
 }

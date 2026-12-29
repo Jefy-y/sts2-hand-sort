@@ -1,0 +1,14 @@
+Ordene sua mão por tipo de carta ou custo atual de energia. Cada carta que você compra já vai direto para o lugar certo.
+
+[h2]Como usar[/h2]
+No menu acima do botão de encerrar o turno, escolha [b]Tipo[/b] ou [b]Energia[/b]. Clique em [b]Original[/b] para ordenar a mão. Para voltar à ordem original, clique no botão verde [b]Ordenada[/b]. O jogo salva as duas configurações para a próxima vez que você jogar.
+
+[b]As teclas numéricas seguem a ordem das cartas na tela.[/b] Ao comprar uma carta ou reduzir o custo dela, a tecla usada para jogá-la pode mudar.
+
+Só muda a ordem em que você vê as cartas. Os efeitos das cartas continuam seguindo a ordem original, e seus colegas de equipe podem jogar sem o mod.
+
+Requer a versão 0.111.1 ou superior de Slay the Spire 2. Não precisa de outros mods. O Hand Sort oferece suporte a 17 idiomas. Os botões e as dicas usam o idioma do jogo.
+
+Dúvidas, relatos de bugs e sugestões de tradução são bem-vindos nos comentários!
+
+[url=https://github.com/Jefy-y/sts2-hand-sort]Código-fonte[/url]  ·  [url=https://github.com/Jefy-y/sts2-hand-sort/issues]Relatar um problema[/url]
