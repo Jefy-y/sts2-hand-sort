@@ -1,0 +1,28 @@
+# Build output and game libraries
+[Bb]in/
+[Oo]bj/
+TestResults/
+artifacts/
+dist/
+*.dll
+*.pdb
+*.pck
+*.dylib
+*.so
+*.zip
+
+# Local tools, Workshop uploads and Godot caches
+.godot/
+**/workshop/content/
+**/workshop/mod_id.txt
+**/workshop/uploaded_content.txt
+mod-uploader.log
+
+# Editor and OS files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

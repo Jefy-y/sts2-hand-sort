@@ -1,0 +1,12 @@
+{
+  "id": "HandSort",
+  "name": "Hand Sort",
+  "author": "Jefy-y",
+  "version": "0.1.0",
+  "description": "Sort your combat hand by type or current energy cost and restore its normal order with one click.",
+  "has_dll": true,
+  "has_pck": false,
+  "affects_gameplay": false,
+  "dependencies": [],
+  "min_game_version": "0.111.1"
+}

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/HandSort.csproj" />
+  <Project Path="tests/Unit/HandSort.Tests.csproj" />
+  <Project Path="tests/Integration/HandSort.Check.csproj" />
+</Solution>

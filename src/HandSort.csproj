@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="sts2" HintPath="$(GameDir)/sts2.dll" Private="false" />
+    <Reference Include="GodotSharp" HintPath="$(GameDir)/GodotSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(GameDir)/0Harmony.dll" Private="false" />
+    <Reference Include="Steamworks.NET" HintPath="$(GameDir)/Steamworks.NET.dll" Private="false" />
+    <None Update="$(AssemblyName).json" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    <InternalsVisibleTo Include="HandSortCheck" />
+  </ItemGroup>
+
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'%(Reference.HintPath)' != '' And !Exists('%(Reference.HintPath)')"
+           Text="Missing %(Reference.HintPath). Set GameDir to the folder containing the game's .NET libraries." />
+  </Target>
+
+  <!-- Both distribution formats use the same two files. -->
+  <Target Name="ModFiles" DependsOnTargets="Build">
+    <ItemGroup>
+      <ModFile Include="$(TargetPath);$(AssemblyName).json" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="PackageMod" DependsOnTargets="ModFiles">
+    <PropertyGroup>
+      <_Bundle>$(IntermediateOutputPath)bundle</_Bundle>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_Bundle)" />
+    <Copy SourceFiles="@(ModFile)" DestinationFolder="$(_Bundle)/$(AssemblyName)" />
+    <MakeDir Directories="../dist" />
+    <ZipDirectory SourceDirectory="$(_Bundle)" DestinationFile="../dist/$(AssemblyName)-$(Version)-portable.zip" Overwrite="true" />
+  </Target>
+
+  <Target Name="StageWorkshop" DependsOnTargets="ModFiles">
+    <ItemGroup>
+      <Unexpected Include="../workshop/content/**/*"
+                  Exclude="../workshop/content/$(AssemblyName).dll;../workshop/content/$(AssemblyName).json" />
+    </ItemGroup>
+    <Error Condition="'@(Unexpected)' != ''" Text="Check the extra files in workshop/content before staging. Found @(Unexpected)." />
+    <Copy SourceFiles="@(ModFile)" DestinationFolder="../workshop/content" />
+  </Target>
+</Project>
