@@ -1,4 +1,5 @@
 using Godot;
+using HandSort;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.GameActions;
@@ -22,11 +23,11 @@ internal sealed partial class CombatChecks
             ExpectWithExtra(_defend, _bash, _inflame);
             Toggle();
             ExpectWithExtra(_inflame, _defend, _bash);
-            Choose("Type");
+            Choose(SortRule.Type);
             ExpectWithExtra(_bash, _defend, _inflame);
             Toggle();
             ExpectWithExtra(_defend, _bash, _inflame);
-            Choose("Energy");
+            Choose(SortRule.Energy);
             Toggle();
             ExpectWithExtra(_inflame, _defend, _bash);
             var middle = _hand.ActiveHolders[1];
@@ -66,13 +67,15 @@ internal sealed partial class CombatChecks
     {
         var incoming = _state.CreateCard<Anger>(_player);
         _player.PlayerCombatState!.DrawPile.AddInternal(incoming, 0, true);
+        var held = _hand.ActiveHolders[0];
         Press(0);
         await Frames(2);
         Check(_toggle.Disabled, "expected an active drag");
         await CardPileCmd.Draw(_context, 1, _player, false);
+        Check(_hand.InCardPlay && held.GetParent() == _hand, "draw returned a card with the checkbox off");
         _hand.CancelAllCardPlay();
         await Frames(30);
-        Expect(incoming, _inflame, _defend, _bash);
+        Expect(_inflame, incoming, _defend, _bash);
         Check(extra.GetIndex() == 1, "a draw during drag displaced an unrelated hand control");
         Toggle();
         Expect(_defend, _bash, _inflame, incoming);
@@ -117,18 +120,21 @@ internal sealed partial class CombatChecks
 
     private async Task CheckQueuedPlayCancellation()
     {
+        Configure("BlockWhileSorting");
         var action = new PlayCardAction(_bash, _state.Enemies[0]);
         _ui.PlayQueue.OnLocalCardPlayed(action, _hand.GetCardHolder(_bash)!, _bash);
         await Frames(15);
         Check(_toggle.Disabled, "controls enabled with a queued play");
         var anger = _state.CreateCard<Anger>(_player);
         await Generate(anger);
-        Expect(anger, _inflame, _defend);
-        First(anger, 3, 0);
+        Expect(_inflame, anger, _defend);
+        First(anger, 3, 1);
+        Check(_ui.PlayQueue.GetChildCount() > 0, "sorting cancelled a queued play");
         _ui.PlayQueue.RemoveCardFromQueueForCancellation(action);
         await Frames(35);
         await CardCmd.Discard(_context, anger);
         await Frames(35);
+        Configure("BlockWhileSorting");
         Toggle();
         Expect(_defend, _inflame, _bash); // A cancelled queue appends Bash in the native view.
     }
@@ -137,16 +143,28 @@ internal sealed partial class CombatChecks
     {
         var holders = _hand.ActiveHolders.ToArray();
         var last = holders[9];
-        var root = _tree.Root;
-        var point = new Vector2(last.GlobalPosition.X, root.GetVisibleRect().End.Y - 90);
-        root.PushInput(new InputEventMouseMotion { Position = point, GlobalPosition = point }, true);
-        await Frames(18);
-        Check(root.GuiGetHoveredControl() == last.Hitbox, "mouse missed the tenth card");
-        Click(point, true);
-        await Frames(4);
-        Check(_hand.InCardPlay && last.GetParent() == _hand && _toggle.Disabled, "mouse dragged the wrong card");
+        var move = await DragToCenter(last);
         int slot = (int)AccessTools.Field(typeof(NPlayerHand), "_draggedHolderIndex").GetValue(_hand)!;
         Check(slot == 9, "mouse drag counted a non-card");
+        Targets.Clear();
+        _hand.CancelAllCardPlay();
+        First(last.CardModel!, 10, 9);
+        MouseButtonAt(move, false);
+        await Frames(45);
+        Check(!_hand.InCardPlay && !_toggle.Disabled, "mouse cancellation left the hand locked");
+        Check(_hand.ActiveHolders.SequenceEqual(holders), "mouse cancellation changed the sorted order");
+    }
+
+    private async Task<Vector2> DragToCenter(NHandCardHolder holder)
+    {
+        var root = _tree.Root;
+        var point = new Vector2(holder.GlobalPosition.X, root.GetVisibleRect().End.Y - 90);
+        root.PushInput(new InputEventMouseMotion { Position = point, GlobalPosition = point }, true);
+        await Frames(18);
+        Check(root.GuiGetHoveredControl() == holder.Hitbox, "mouse missed the intended card");
+        MouseButtonAt(point, true);
+        await Frames(4);
+        Check(_hand.InCardPlay && holder.GetParent() == _hand && _toggle.Disabled, "mouse dragged the wrong card");
 
         var move = root.GetVisibleRect().GetCenter();
         root.PushInput(new InputEventMouseMotion
@@ -156,20 +174,14 @@ internal sealed partial class CombatChecks
             ButtonMask = MouseButtonMask.Left
         }, true);
         await Frames(3);
-        Targets.Clear();
-        _hand.CancelAllCardPlay();
-        First(last.CardModel!, 10, 9);
-        Click(move, false);
-        await Frames(45);
-        Check(!_hand.InCardPlay && !_toggle.Disabled, "mouse cancellation left the hand locked");
-        Check(_hand.ActiveHolders.SequenceEqual(holders), "mouse cancellation changed the sorted order");
-
-        void Click(Vector2 position, bool pressed) => root.PushInput(new InputEventMouseButton
-        {
-            Position = position,
-            GlobalPosition = position,
-            ButtonIndex = MouseButton.Left,
-            Pressed = pressed
-        }, true);
+        return move;
     }
+
+    private void MouseButtonAt(Vector2 position, bool pressed) => _tree.Root.PushInput(new InputEventMouseButton
+    {
+        Position = position,
+        GlobalPosition = position,
+        ButtonIndex = MouseButton.Left,
+        Pressed = pressed
+    }, true);
 }

@@ -78,10 +78,12 @@ internal sealed partial class CombatChecks
             {
                 await combat.CheckRestart();
                 await combat.CheckSelectedTransformation(); // Sorting off.
+                await combat.CheckReshuffleDraw();
                 return;
             }
 
             combat.CheckFirstLaunch();
+            await combat.CheckAdditionalSortModes();
             await combat.CheckSelectedTransformation(); // Sorting on.
             await combat.CheckLanguages();
             await combat.CheckUnrelatedChild();
@@ -100,12 +102,13 @@ internal sealed partial class CombatChecks
             var offering = await combat.CheckTransformation();
             await combat.CheckBatchDrawAndSelection(offering);
             await combat.CheckRetainAndExtraTurns();
-            await combat.CheckSortPriorities();
+            await combat.CheckStableTies();
+            combat.SetRestartPreferences();
             await combat.CheckHudReplacement();
         }
         finally
         {
-            CombatScene.Close();
+            await CombatScene.Close(tree);
         }
     }
 
@@ -120,7 +123,7 @@ internal sealed partial class CombatChecks
         Expect(_defend, _bash, _inflame);
         Check(_toggle is { Text: "Sort off", ButtonPressed: false } &&
             _ui.GetNode<Button>("HandSort/Rule").Text.StartsWith("Type"), "first launch defaults");
-        Choose("Energy");
+        Choose(SortRule.Energy);
         Expect(_defend, _bash, _inflame);
         Check(SortPreferences.Load() == new SortPreferences(false, SortRule.Energy), "rule not saved while off");
         Toggle();
@@ -136,7 +139,7 @@ internal sealed partial class CombatChecks
         await CardPileCmd.Add(_inflame, PileType.Hand);
         await Frames(20);
         Expect(_defend, _bash, _inflame);
-        Choose("Type");
+        Choose(SortRule.Type);
         Toggle();
         await Select(true, _bash);
         CardCmd.Upgrade(_bash, CardPreviewStyle.None);
@@ -154,10 +157,10 @@ internal sealed partial class CombatChecks
     {
         Toggle();
         await Generate(_strike);
-        First(_strike, 4, 0);
-        Expect(_strike, _bash, _defend, _inflame);
-        Choose("Energy");
-        Expect(_inflame, _strike, _defend, _bash);
+        First(_strike, 4, 1);
+        Expect(_bash, _strike, _defend, _inflame);
+        Choose(SortRule.Energy);
+        Expect(_inflame, _defend, _strike, _bash);
     }
 
     private async Task CheckSelectedTransformation()
@@ -178,18 +181,16 @@ internal sealed partial class CombatChecks
 
     private async Task<CardModel> CheckTransformation()
     {
-        Choose("Type");
-        // Move Bash ahead of Strike so transforming it into a Skill requires a new target.
-        _bash.EnergyCost.SetThisTurn(0);
-        RefreshAndExpect(_bash, _strike, _defend, _inflame);
+        Choose(SortRule.Type);
+        Expect(_bash, _strike, _defend, _inflame);
         var offering = _state.CreateCard<Offering>(_player);
         Targets.Clear();
         await CardCmd.Transform(_bash, offering, CardPreviewStyle.None);
         await Frames(40);
-        First(offering, 4, 1);
-        Expect(_strike, offering, _defend, _inflame);
-        Choose("Energy");
-        Expect(offering, _inflame, _strike, _defend);
+        First(offering, 4, 2);
+        Expect(_strike, _defend, offering, _inflame);
+        Choose(SortRule.Energy);
+        Expect(offering, _inflame, _defend, _strike);
         Check(_pile.Cards.SequenceEqual([_defend, offering, _inflame, _strike]),
             "sorted display changed the gameplay hand");
         Toggle();
@@ -213,12 +214,12 @@ internal sealed partial class CombatChecks
         await Frames(2);
         var destination = Targets[batch[^1]];
         Check(incoming.Position.DistanceTo(destination) < start.DistanceTo(destination) &&
-            !incoming.Position.IsEqualApprox(destination), "draw did not animate toward the first sorted slot");
+            !incoming.Position.IsEqualApprox(destination), "draw did not animate toward its sorted slot");
         var drawn = (await drawing).ToArray();
         await Frames(45);
         Check(drawn.Length == 6, "incomplete batch draw");
-        Expect(drawn[0], drawn[2], drawn[4], offering, _inflame, _strike, _defend, drawn[1], drawn[3], drawn[5]);
-        int[] slots = [0, 5, 1, 7, 2, 9];
+        Expect(offering, _inflame, drawn[0], drawn[2], drawn[4], _defend, _strike, drawn[1], drawn[3], drawn[5]);
+        int[] slots = [2, 5, 3, 7, 4, 9];
         for (int i = 0; i < drawn.Length; i++) First(drawn[i], 5 + i, slots[i]);
 
         // The last shortcut is still number ten, even with eleven children in the container.
@@ -227,6 +228,16 @@ internal sealed partial class CombatChecks
         try
         {
             _hand.CardHolderContainer.MoveChild(extra, 1);
+            Configure("AddKeywords");
+            OpenKeywordOrder();
+            await Frames(40);
+            var marker = _hand.ActiveHolders[^1].GetNode<Label>("HandSortGroup");
+            var right = marker.GetGlobalTransform() * new Vector2(marker.Size.X, 0);
+            Check(right.X < _ui.EndTurnButton.GlobalPosition.X,
+                $"the final group label reaches over End Turn at {right}");
+            CloseKeywordOrder();
+            Configure("Keywords/Remove");
+            await Frames(35);
             await CancelShortcut(9);
             Check(extra.GetIndex() == 1, "shortcut moved a non-card");
             await CheckTenthMouseDrag();
@@ -237,7 +248,10 @@ internal sealed partial class CombatChecks
             extra.Free();
         }
 
-        await Select(false, _strike, offering);
+        Configure("BlockWhileSorting", "Energy/Direction");
+        CheckBlockedPick("while the hand switches direction");
+        await Select(false, _strike, offering); // A selection prompt still accepts number keys.
+        Configure("Energy/Direction", "BlockWhileSorting");
         Check(_pile.Cards.SequenceEqual([_defend, offering, _inflame, _strike, .. drawn]), "selection changed the pile");
     }
 
@@ -267,7 +281,7 @@ internal sealed partial class CombatChecks
         Toggle();
     }
 
-    private async Task CheckSortPriorities()
+    private async Task CheckStableTies()
     {
         await CardCmd.Discard(_context, _inflame);
         var second = _state.CreateCard<DefendIronclad>(_player);
@@ -276,24 +290,35 @@ internal sealed partial class CombatChecks
         var pyre = _state.CreateCard<Pyre>(_player);
         var uppercut = _state.CreateCard<Uppercut>(_player);
         await Generate(second, third, strike, pyre, uppercut);
-        Expect(strike, _defend, second, third, uppercut, pyre);
-        Choose("Type");
-        Expect(strike, uppercut, _defend, second, third, pyre);
+        Expect(_defend, second, third, strike, pyre, uppercut);
+        Configure("Energy/Direction");
+        Expect(pyre, uppercut, _defend, second, third, strike);
+        Configure("AddType");
+        Expect(uppercut, pyre, strike, _defend, second, third);
+        Configure("Type/Direction");
+        Expect(pyre, uppercut, _defend, second, third, strike);
+        Configure("Energy/Direction");
+        Expect(_defend, second, third, strike, pyre, uppercut);
+        Configure("Type/Direction", "Type/Remove");
 
-        // A rolling label must not reveal its new value through the order of the Attacks.
+        // Type can move Uppercut while its cost is rolling. The discount cannot move it past Strike.
         uppercut.EnergyCost.SetThisTurn(0);
         _hand.GetCardHolder(uppercut)!.CardNode!.PlayRandomizeCostAnim();
-        RefreshAndExpect(strike, uppercut, _defend, second, third, pyre);
+        Choose(SortRule.Type);
+        Expect(strike, uppercut, _defend, second, third, pyre);
         await Frames(45);
-        Expect(uppercut, strike, _defend, second, third, pyre);
+        Expect(strike, uppercut, _defend, second, third, pyre);
+        Configure("Type/Direction");
+        Expect(pyre, _defend, second, third, strike, uppercut);
+        Configure("Type/Direction");
         uppercut.EnergyCost.SetThisTurn(1);
         RefreshAndExpect(strike, uppercut, _defend, second, third, pyre);
 
         Toggle();
         Expect(_defend, second, third, strike, pyre, uppercut);
         Check(_pile.Cards.SequenceEqual([_defend, second, third, strike, pyre, uppercut]),
-            "switching priorities changed the gameplay hand");
-        Choose("Energy");
+            "switching modes changed the gameplay hand");
+        Choose(SortRule.Energy);
         Toggle();
     }
 
@@ -306,8 +331,10 @@ internal sealed partial class CombatChecks
         Check(!_ui.HasNode("HandSort"), "previous HUD still has its control");
         _ui.Free();
         await Frames(3);
+        var rule = next.GetNode<Button>("HandSort/Rule");
         Check(next.GetNodeOrNull<Button>("HandSort/Toggle") is { Text: "Sort on", ButtonPressed: true } &&
-            next.GetNode<Button>("HandSort/Rule").Text.StartsWith("Energy"), "lost preferences or control on HUD change");
+            rule.Text == "Energy" && rule.GetNode<Label>("Extra").Text == "+1" &&
+            rule.AccessibilityName.Contains(ModText.For("eng").Descending), "lost preferences or control on HUD change");
         LocManager.Instance.SetLanguage("zht");
         await Frames(2);
         Check(next.GetNode<Button>("HandSort/Toggle").Text == ModText.For("zht").SortOn,
@@ -340,10 +367,52 @@ internal sealed partial class CombatChecks
 
     private void Toggle() => _toggle.EmitSignal(BaseButton.SignalName.Pressed);
 
-    private void Choose(string rule)
+    private static void Click(Control page, string name)
     {
-        _ui.GetNode<Button>("HandSort/Rule").EmitSignal(BaseButton.SignalName.Pressed);
-        _ui.GetNode<Button>("HandSort/Menu/" + rule).EmitSignal(BaseButton.SignalName.Pressed);
+        var button = page.GetNode<Button>(name);
+        Check(button.IsVisibleInTree() && !button.Disabled, $"unavailable control {page.Name}/{name}");
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    private Control OpenPicker()
+    {
+        var menu = _ui.GetNode<Control>("HandSort/Menu");
+        if (!menu.Visible) Click(_ui, "HandSort/Rule");
+        var picker = menu.GetNode<Control>("Picker");
+        Check(picker.IsVisibleInTree(), "sort picker did not open");
+        return picker;
+    }
+
+    private void Configure(params string[] actions)
+    {
+        var picker = OpenPicker();
+        foreach (var action in actions) Click(picker, action);
+        Click(picker, "Close");
+    }
+
+    private void Choose(SortRule rule)
+    {
+        var picker = OpenPicker();
+        var active = SortPreferences.Load().Rules;
+        if (!active.Contains(rule)) Click(picker, $"Add{rule}");
+        foreach (var key in active)
+            if (key != rule) Click(picker, $"{key}/Remove");
+        Check(SortPreferences.Load().Rules.SequenceEqual([rule]), $"failed to choose {rule} alone");
+        Click(picker, "Close");
+    }
+
+    private Control OpenKeywordOrder()
+    {
+        Click(OpenPicker(), "Keywords/Edit");
+        var panel = _ui.GetNode<Control>("HandSort/Menu/KeywordOrder");
+        Check(panel.IsVisibleInTree(), "keyword order did not open");
+        return panel;
+    }
+
+    private void CloseKeywordOrder()
+    {
+        Click(_ui, "HandSort/Menu/KeywordOrder/Done");
+        Click(_ui, "HandSort/Menu/Picker/Close");
     }
 
     private void Press(int index) => _hand._UnhandledInput(new InputEventAction { Action = _keys[index], Pressed = true });

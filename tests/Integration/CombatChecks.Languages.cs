@@ -6,12 +6,17 @@ internal sealed partial class CombatChecks
 {
     private async Task CheckRestart()
     {
-        // The previous process quit with Energy on. This one starts in Korean.
         var korean = ModText.For("kor");
         var rule = _ui.GetNode<Button>("HandSort/Rule");
         Check(_toggle.ButtonPressed && _toggle.Text == korean.SortOn && rule.Text == korean.Energy &&
-            Covers(_toggle.GetThemeFont("font"), korean.SortOn), "localized preferences on restart");
+            rule.GetNode<Label>("Extra").Text == "+1" && Covers(_toggle.GetThemeFont("font"), korean.SortOn),
+            "localized preferences on restart");
+        Expect(_bash, _defend, _inflame);
+        Check(SortPreferences.Load() == RestartPreferences, "rules, groups or direction lost on restart");
+        Check(_ui.GetNode<CheckBox>("HandSort/Menu/Picker/BlockWhileSorting").ButtonPressed, "lost the play guard on restart");
+        Configure("BlockWhileSorting", "Energy/Direction");
         Expect(_inflame, _defend, _bash);
+        await CheckKeywordOrder();
         Toggle();
         LocManager.Instance.SetLanguage("tur");
         await Frames(2);
@@ -24,60 +29,135 @@ internal sealed partial class CombatChecks
     private async Task CheckLanguages()
     {
         var rule = _ui.GetNode<Button>("HandSort/Rule");
-        var type = _ui.GetNode<Button>("HandSort/Menu/Type");
-        var energy = _ui.GetNode<Button>("HandSort/Menu/Energy");
         var toggleRect = _toggle.GetGlobalRect();
         var ruleRect = rule.GetGlobalRect();
         var preferences = SortPreferences.Load();
-        foreach (var language in LocManager.Languages.Where(code => code != "eng").Append("eng"))
+        var languages = LocManager.Languages.Where(code => code != "eng").Append("eng").ToArray();
+        foreach (var language in languages)
         {
-            rule.EmitSignal(BaseButton.SignalName.Pressed);
+            var picker = OpenPicker();
             LocManager.Instance.SetLanguage(language);
             await Frames(2);
             var text = ModText.For(language);
             Check(language == "eng" || text != ModText.For("eng"), $"missing translation for {language}");
             Check(_toggle.ButtonPressed && _toggle.Text == text.SortOn && rule.Text == text.Energy,
                 $"active state not translated for {language}, got {_toggle.Text} / {rule.Text}");
-            Check(energy.HasFocus() && energy.IsVisibleInTree(), $"open menu lost focus in {language}");
-            Check(rule.Icon != null && rule.Icon.GetWidth() > 0, $"missing dropdown icon in {language}");
+            Check(picker.GetNode<Button>("Energy/Handle").HasFocus(), $"open menu lost focus in {language}");
+            Check(picker.GetNode<Label>("Title").Text == text.SortBy, $"menu heading in {language}");
+            Check(picker.GetNode<Button>("Close").AccessibilityName == text.Close &&
+                rule.AccessibilityName.Contains(text.Ascending), $"missing button names in {language}");
             Check(SortPreferences.Load() == preferences, $"language change altered preferences in {language}");
             Expect(_inflame, _defend, _bash);
             Caption(_toggle, text.SortOn);
             Caption(rule, text.Energy);
-            Caption(type, text.Type);
-            Caption(energy, text.Energy);
-            Tip(_toggle, text.RestoreTip);
-            Tip(rule, text.RuleTip);
+            Caption(picker.GetNode<CheckBox>("BlockWhileSorting"), text.BlockWhileSorting);
+            foreach (var key in new[] { SortRule.Type, SortRule.Rarity, SortRule.Keywords })
+                Caption(picker.GetNode<Button>($"Add{key}"), text.RuleName(key));
+            CheckLabels(picker, language);
+            Check(rule.TooltipText.Length == 0 && _toggle.TooltipText.Length == 0 &&
+                picker.FindChildren("*", "Control", owned: false).OfType<Control>().All(c => c.TooltipText.Length == 0),
+                $"hover text in {language}");
 
-            type.EmitSignal(BaseButton.SignalName.Pressed);
+            Click(picker, "Close");
+            Configure("AddKeywords");
+            Caption(rule, text.Energy);
+            Choose(SortRule.Rarity);
+            Caption(rule, text.Rarity);
+            Configure("AddType");
+            Caption(rule, text.Rarity);
+            Choose(SortRule.Keywords);
+            Caption(rule, KeywordText.For(language).CompactName);
+            await Frames(1);
+            Check(rule.GetGlobalRect() == ruleRect && _toggle.GetGlobalRect() == toggleRect,
+                $"Keywords moved the buttons in {language}");
+            Choose(SortRule.Type);
             Toggle();
             Check(!_toggle.ButtonPressed, $"could not disable sorting in {language}");
             Caption(_toggle, text.SortOff);
             Caption(rule, text.Type);
-            Tip(_toggle, text.SortTip);
             Check(_toggle.GetGlobalRect() == toggleRect && rule.GetGlobalRect() == ruleRect,
                 $"changing language moved a button in {language}");
             Expect(_defend, _bash, _inflame);
-            Choose("Energy");
+            Choose(SortRule.Energy);
             Toggle();
-
-            void Caption(Button button, string expected)
-            {
-                var font = button.GetThemeFont("font");
-                int size = button.GetThemeFontSize("font_size");
-                var extent = font.GetStringSize(expected, fontSize: size);
-                var padding = button.GetThemeStylebox("normal").GetMinimumSize();
-                int icon = button.Icon == null ? 0 : button.Icon.GetWidth() + button.GetThemeConstant("h_separation");
-                Check(button.Text == expected && Covers(font, expected), $"bad caption in {language}: {expected}");
-                Check(extent.X + icon + padding.X <= button.Size.X && extent.Y + padding.Y <= button.Size.Y,
-                    $"caption clipped in {language}: {expected} at size {size}");
-            }
-
-            void Tip(Button button, string expected) =>
-                Check(button.TooltipText == expected && Covers(button.GetThemeFont("font", "TooltipLabel"), expected),
-                    $"bad tooltip in {language}: {expected}");
         }
-        GD.Print($"Hand Sort verified captions, tooltips and focus in {LocManager.Languages.Count} game locales.");
+
+        Configure("AddKeywords", "Keywords/Handle", "Energy/Handle", "AddRarity", "AddType");
+        await CheckKeywordLanguages(languages, rule);
+        Choose(SortRule.Energy);
+        Check(SortPreferences.Load() == preferences, "language checks changed preferences");
+        GD.Print($"Hand Sort verified captions, counts and focus in {languages.Length} game locales.");
+    }
+
+    private async Task CheckKeywordLanguages(string[] languages, Button rule)
+    {
+        var preferences = SortPreferences.Load();
+        var panel = OpenKeywordOrder();
+        foreach (string language in languages)
+        {
+            LocManager.Instance.SetLanguage(language);
+            await Frames(2);
+            var text = KeywordText.For(language);
+            Caption(rule, text.CompactName);
+            Check(rule.GetNode<Label>("Extra").Text == "+3" && panel.GetNode<Label>("Title").Text == text.Title &&
+                panel.GetNode<Button>("Unplayable/Handle").HasFocus(), $"editor state in {language}");
+            Caption(panel.GetNode<Button>("Done"), text.Done);
+            foreach (var group in preferences.Groups)
+            {
+                var title = panel.GetNode<Label>($"{group}/Title");
+                var expected = group == KeywordGroup.Other ? text.Other :
+                    new LocString("card_keywords", $"{group.ToString().ToUpperInvariant()}.title").GetFormattedText();
+                Check(title.Text == expected, $"wrong {group} translation in {language}");
+                Check(panel.GetNode<Button>($"{group}/Handle").AccessibilityName.Contains(text.Move),
+                    $"missing reorder label in {language}");
+            }
+            CheckLabels(panel, language);
+            var other = panel.GetNode<Label>("Other/Count");
+            var marker = _hand.GetCardHolder(_bash)!.GetNode<Label>("HandSortGroup");
+            Check(other.Text == text.Count(3) && marker.Text == text.Others && marker.IsVisibleInTree(),
+                $"incorrect localized count or marker for Other in {language}");
+            Check(SortPreferences.Load() == preferences, "language change edited keyword order");
+        }
+        Click(panel, "Done");
+        var picker = _ui.GetNode<Control>("HandSort/Menu/Picker");
+        var edit = picker.GetNode<Button>("Keywords/Edit");
+        foreach (string language in languages)
+        {
+            LocManager.Instance.SetLanguage(language);
+            await Frames(2);
+            var text = KeywordText.For(language);
+            Check(edit.HasFocus() && edit.AccessibilityName.Contains(text.Title) &&
+                preferences.Groups.All(group => edit.AccessibilityName.Contains(text.Name(group))),
+                $"the shortened summary lost its full accessible name in {language}");
+            CheckLabels(picker, language);
+        }
+        Click(picker, "Close");
+    }
+
+    private static void Caption(Button button, string expected)
+    {
+        var font = button.GetThemeFont("font");
+        int size = button.GetThemeFontSize("font_size");
+        var extent = font.GetMultilineStringSize(expected, fontSize: size);
+        var padding = button.GetThemeStylebox("normal").GetMinimumSize();
+        if (button is CheckBox)
+            padding.X += button.GetThemeIcon("checked").GetWidth() + button.GetThemeConstant("h_separation");
+        Check(button.Text == expected && Covers(font, expected), $"bad caption for {button.Name}: {expected}");
+        Check(extent.X + padding.X <= button.Size.X && extent.Y + padding.Y <= button.Size.Y,
+            $"caption clipped for {button.Name}: {expected} at size {size} ({extent} in {button.Size})");
+    }
+
+    private static void CheckLabels(Control page, string language)
+    {
+        foreach (var label in page.FindChildren("*", "Label", owned: false).OfType<Label>().Where(l => l.IsVisibleInTree()))
+        {
+            var font = label.GetThemeFont("font");
+            int size = label.GetThemeFontSize("font_size");
+            var bounds = font.GetStringSize(label.Text, fontSize: size);
+            Check(label.Text.Length > 0 && Covers(font, label.Text) && bounds.X <= label.Size.X + 1 &&
+                bounds.Y <= label.Size.Y + 1, $"bad label in {language} at {size}: {label.Text} {bounds} in {label.Size}, " +
+                $"missing {string.Join(" ", label.Text.Where(c => !char.IsWhiteSpace(c) && !font.HasChar(c)))}");
+        }
     }
 
     private static bool Covers(Font font, string text) => text.All(c => char.IsWhiteSpace(c) || font.HasChar(c));

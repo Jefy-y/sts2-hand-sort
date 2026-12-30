@@ -64,12 +64,19 @@ internal static class HandChecks
             return holder;
         }
 
-        void Expect(SortRule? rule, string expected)
+        void Expect(SortRule? rule, string expected, bool descending = false)
         {
-            view.Arrange(rule);
+            var preferences = rule is { } active ? new SortPreferences(true, active) : default;
+            if (descending) preferences = preferences.Flip(preferences.Rules[0]);
+            ExpectRows(preferences, expected);
+        }
+
+        void ExpectRows(SortPreferences preferences, string expected)
+        {
+            view.Arrange(preferences);
             var actual = string.Concat(hand.ActiveHolders.Select(h => h.Name.ToString()));
             if (actual != expected)
-                throw new InvalidOperationException($"Expected {rule} hand {expected}, got {actual}.");
+                throw new InvalidOperationException($"Expected {string.Join(", ", preferences.Rules)} hand {expected}, got {actual}.");
         }
 
         try
@@ -94,19 +101,31 @@ internal static class HandChecks
             container.MoveChild(decoration, 1);
             Expect(null, "ABC");
             if (decoration.GetIndex() != 1) throw new InvalidOperationException("Restoring moved a non-card.");
+            _costReads = 0;
             Expect(type, "BAC");
             if (decoration.GetIndex() != 1) throw new InvalidOperationException("Sorting moved a non-card.");
             var d = Add("D", CardType.Attack, 1);
-            Expect(type, "DBAC");
+            Expect(type, "BDAC");
+            Expect(type, "BDAC");
+            if (_costReads != 0) throw new InvalidOperationException("Type sort read card costs.");
+            var byTypeAndCost = new SortPreferences(true, type, energy);
+            ExpectRows(byTypeAndCost, "DBAC");
+            if (_costReads == 0) throw new InvalidOperationException("Secondary Energy did not read costs.");
             _costReads = 0;
-            Expect(type, "DBAC");
-            if (_costReads != 0) throw new InvalidOperationException("Unchanged type layout recalculated costs.");
-            Expect(energy, "CDAB");
+            ExpectRows(new SortPreferences(true, type).Add(energy), "DBAC");
+            if (_costReads != 0) throw new InvalidOperationException("Equivalent rows invalidated an unchanged layout.");
+            HandHooks.BaseCost(b.CardModel!.EnergyCost) = 1;
+            ExpectRows(byTypeAndCost, "BDAC");
+            HandHooks.BaseCost(b.CardModel.EnergyCost) = 2;
+            ExpectRows(byTypeAndCost, "DBAC");
+            ExpectRows(byTypeAndCost.Flip(energy), "BDAC");
+            ExpectRows(byTypeAndCost.Move(energy, 0), "CDAB");
+            Expect(energy, "CADB");
             if (decoration.GetIndex() != 1) throw new InvalidOperationException("Drawing moved a non-card.");
             decoration.Free();
             SetCard(b, CardType.Skill, 0);
-            Expect(energy, "BCDA");
-            Expect(type, "DBAC");
+            Expect(energy, "BCAD");
+            Expect(type, "DABC");
             Expect(null, "ABCD");
             if (!hand.ActiveHolders.SequenceEqual([a, b, c, d]))
                 throw new InvalidOperationException("A holder was replaced.");
@@ -127,22 +146,27 @@ internal static class HandChecks
             Expect(energy, "CAB");
             container.RemoveChild(b);
             Add("F", CardType.Skill, 0);
-            Expect(energy, "FCA");
+            Expect(energy, "CFA");
             container.AddChild(b);
             Add("X", CardType.Attack, 0, true);
             Add("N", CardType.Status, -1);
-            Expect(energy, "FCABXN");
+            Expect(energy, "CFABXN");
+            Expect(energy, "BACFXN", descending: true);
+            _costReads = 0;
+            Expect(energy, "BACFXN", descending: true);
+            if (_costReads != 0) throw new InvalidOperationException("Direction invalidated an unchanged layout.");
+            Expect(energy, "CFABXN");
             SetCard(b, CardType.Attack, 0);
-            Expect(energy, "BFCAXN");
+            Expect(energy, "CFBAXN");
             Expect(null, "ACFBXN");
             var visibility = AccessTools.Field(typeof(NCard), "_visibility");
             visibility.SetValue(c.CardNode, ModelVisibility.NotSeen);
-            Expect(energy, "BCFAXN");
-            Expect(type, "BCXFAN");
+            Expect(energy, "FCBAXN");
+            Expect(type, "BCXAFN");
             Add("G", CardType.Attack, 1);
-            Expect(type, "BCGXFAN");
+            Expect(type, "BCXGAFN");
             visibility.SetValue(c.CardNode, ModelVisibility.Visible);
-            Expect(type, "BGXFACN");
+            Expect(type, "BXGAFCN");
             Expect(null, "ACFBXNG");
         }
         finally

@@ -1,12 +1,15 @@
-using System.Text.Json;
 using System.Runtime.Loader;
+using System.Text.Json;
 using Godot;
+using HandSort;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Debug;
 using MegaCrit.Sts2.Core.Modding;
-using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 
 internal static class Probe
 {
@@ -17,6 +20,10 @@ internal static class Probe
         try
         {
             string root = Path.GetDirectoryName(OS.GetExecutablePath())!;
+            var home = System.Environment.GetEnvironmentVariable("HOME");
+            string userDir = Path.GetFullPath(ProjectSettings.GlobalizePath("user://"));
+            if (string.IsNullOrEmpty(home) || !userDir.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                throw new InvalidOperationException($"The game’s user directory is not isolated. {userDir} vs {home}");
             using var info = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "release_info.json")));
             var gameVersion = SemanticVersion.FromString(info.RootElement.GetProperty("version").GetString()!);
             var settings = new ModSettings
@@ -40,24 +47,7 @@ internal static class Probe
             var assembly = mod.assemblies!.Single(a => a.GetName().Name == "HandSort");
             AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "HandSort" ? assembly : null;
 
-            HandChecks.Run(tree);
-            ControlChecks.Run();
-            foreach (var (type, name) in new[]
-            {
-                (typeof(NCombatUi), "Activate"), (typeof(NCombatUi), "Deactivate"),
-                (typeof(NPlayerHand), "RefreshLayout"), (typeof(NPlayerHand), "OnCombatStateChanged"),
-                (typeof(NPlayerHand), "StartCardPlay"), (typeof(NPlayerHand), "OnHolderFocused"),
-                (typeof(NPlayerHand), "GetHandInsertIndex"),
-                (typeof(NCard), "UpdateEnergyCostVisuals"),
-                (typeof(NHandCardHolder), "SetDefaultTargets"), (typeof(NHandCardHolder), "OnModelChanged")
-            })
-            {
-                var method = AccessTools.Method(type, name);
-                if (method == null || Harmony.GetPatchInfo(method)?.Owners.Contains("HandSort") != true)
-                    throw new InvalidOperationException($"Missing HandSort patch on {type.Name}.{name}");
-            }
-
-            await CombatChecks.Run(tree);
+            await CheckLoadedMod(tree);
             GD.Print($"MOD CHECK PASS  HandSort {gameVersion} loader, ordering, input and combat HUD.");
             tree.Quit();
         }
@@ -66,5 +56,110 @@ internal static class Probe
             GD.PrintErr(e);
             tree.Quit(1);
         }
+    }
+
+    // Keep types that reference HandSort out of the loader until the game resolves its assembly.
+    private static async Task CheckLoadedMod(SceneTree tree)
+    {
+        if (System.Environment.GetEnvironmentVariable("HAND_SORT_RESTART") != "1")
+            CheckSettings();
+        HandChecks.Run(tree);
+        ControlChecks.Run();
+        foreach (var (type, name) in new[]
+        {
+            (typeof(NCombatUi), "Activate"), (typeof(NCombatUi), "Deactivate"), (typeof(NCombatUi), "OnCombatEnded"),
+            (typeof(NPlayerHand), "RefreshLayout"), (typeof(NPlayerHand), "OnCombatStateChanged"),
+            (typeof(NPlayerHand), "StartCardPlay"), (typeof(NPlayerHand), "OnHolderFocused"),
+            (typeof(CardPileCmd), "DrawInternal"), (typeof(CardPileCmd), nameof(CardPileCmd.Shuffle)),
+            (typeof(CardModel), nameof(CardModel.AddKeyword)), (typeof(CardModel), nameof(CardModel.RemoveKeyword)),
+            (typeof(NCardPlay), "TryPlayCard"), (typeof(NCardPlay), "Cleanup"),
+            (typeof(NPlayerHand), "GetHandInsertIndex"),
+            (typeof(NCard), "UpdateEnergyCostVisuals"), (typeof(NCard), nameof(NCard.PlayRandomizeCostAnim)),
+            (typeof(NHandCardHolder), "SetDefaultTargets"), (typeof(NHandCardHolder), "OnModelChanged")
+        })
+        {
+            var method = AccessTools.Method(type, name);
+            if (method == null || Harmony.GetPatchInfo(method)?.Owners.Contains("HandSort") != true)
+                throw new InvalidOperationException($"Missing HandSort patch on {type.Name}.{name}");
+        }
+
+        await CombatChecks.Run(tree);
+    }
+
+    private static void CheckSettings()
+    {
+        const string path = "user://HandSort.cfg";
+        if (Godot.FileAccess.FileExists(path))
+            throw new InvalidOperationException("Expected a fresh settings directory for the first run.");
+        if (SortPreferences.Load() != new SortPreferences(false, SortRule.Type))
+            throw new InvalidOperationException("A fresh profile did not default to sorting off with Type selected.");
+
+        using var config = new ConfigFile();
+        SortPreferences Read()
+        {
+            if (config.Save(path) != Error.Ok) throw new InvalidOperationException("Could not write the test settings.");
+            return SortPreferences.Load();
+        }
+
+        void RoundTrip(SortPreferences preferences)
+        {
+            preferences.Save();
+            if (SortPreferences.Load() != preferences)
+                throw new InvalidOperationException("Saving and reloading changed the sort settings.");
+        }
+
+        // 0.1.x shipped Type and Energy. No other setting should introduce a rule.
+        config.SetValue("sort", "enabled", true);
+        config.SetValue("sort", "rule", "Type");
+        if (Read() != new SortPreferences(true, SortRule.Type))
+            throw new InvalidOperationException("The published Type preference was lost.");
+        config.SetValue("sort", "rule", "Energy");
+        var energy = Read();
+        if (energy != new SortPreferences(true, SortRule.Energy))
+            throw new InvalidOperationException("The published Energy preference was lost.");
+        config.SetValue("sort", "descending", true);
+        config.SetValue("keywords", "Innate", "First");
+        if (Read() != energy)
+            throw new InvalidOperationException("Retired preview options added a rule or changed its direction.");
+        config.SetValue("sort", "rules", new[] { "Type", "Keywords", "Rarity" });
+        config.SetValue("sort", "groups", new[] { "Innate", "Retain", "Ethereal", "Other", "Unplayable" });
+        config.SetValue("sort", "descending_rules", new[] { "Rarity" });
+        config.SetValue("sort", "block_while_sorting", true);
+        var saved = Read();
+        if (!saved.Enabled || !saved.BlockWhileSorting ||
+            !saved.Rules.SequenceEqual([SortRule.Type, SortRule.Keywords, SortRule.Rarity]) ||
+            !saved.Groups.SequenceEqual([KeywordGroup.Innate, KeywordGroup.Retain, KeywordGroup.Ethereal,
+                KeywordGroup.Other, KeywordGroup.Unplayable]) ||
+            !saved.IsDescending(SortRule.Rarity) || saved.IsDescending(SortRule.Type))
+            throw new InvalidOperationException("The ordered rules, groups or directions did not take precedence.");
+        RoundTrip(saved);
+        var edited = saved.Add(SortRule.Energy).Flip(SortRule.Energy).Move(KeywordGroup.Other, 0)
+            .Remove(KeywordGroup.Innate).Add(KeywordGroup.Exhaust);
+        RoundTrip(edited with { Enabled = false });
+        var removed = edited.Remove(SortRule.Keywords).Remove(SortRule.Energy);
+        RoundTrip(removed);
+        if (!SortPreferences.Load().Add(SortRule.Energy).IsDescending(SortRule.Energy))
+            throw new InvalidOperationException("A removed rule forgot its saved direction.");
+        config.Clear();
+        config.Load(path);
+        if (config.HasSection("keywords") || config.HasSectionKey("sort", "rule") || config.HasSectionKey("sort", "descending"))
+            throw new InvalidOperationException("Obsolete pin or single-rule overrides were still written.");
+
+        config.SetValue("sort", "rules", new[] { "Keywords", "bad", "2", "Energy", "Keywords", "Type, Rarity" });
+        config.SetValue("sort", "groups", new[] { "Innate", "Innate", "bad", "Retain", "3" });
+        config.SetValue("sort", "descending_rules", new[] { "Energy", "Unknown", "Keywords", "Energy" });
+        var repaired = Read();
+        if (!repaired.Rules.SequenceEqual([SortRule.Keywords, SortRule.Energy]) ||
+            !repaired.Groups.SequenceEqual([KeywordGroup.Innate, KeywordGroup.Retain, KeywordGroup.Other]) ||
+            !repaired.IsDescending(SortRule.Energy) || repaired.IsDescending(SortRule.Keywords))
+            throw new InvalidOperationException("Malformed rows displaced valid rows or removed Other cards.");
+        RoundTrip(repaired);
+        config.SetValue("sort", "rules", new[] { "Unknown", "0" });
+        config.SetValue("sort", "groups", 123);
+        config.SetValue("sort", "descending_rules", false);
+        config.SetValue("sort", "enabled", "true");
+        if (Read() != new SortPreferences { BlockWhileSorting = true })
+            throw new InvalidOperationException("Invalid rows and flag types did not fall back to valid settings.");
+        DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
     }
 }

@@ -5,9 +5,9 @@ using MegaCrit.Sts2.Core.Models.Powers;
 
 namespace HandSort;
 
-// Silent additions and removals can precede the next combat notification. Check the
-// shared sources once per hand, without running every cost hook for every card.
-internal sealed class CombatCostInputs
+// Powers and relics can change costs or keywords before the next combat notification.
+// Check shared sources once per hand instead of running every modifier on every hover.
+internal sealed class CombatSortInputs
 {
     private readonly record struct Relic(RelicModel Model, RelicStatus Status, int Stacks, bool Melted)
     {
@@ -17,17 +17,17 @@ internal sealed class CombatCostInputs
     private readonly List<Relic> _relics = [];
     private readonly List<(PowerModel Model, int Amount, bool FreePlay)> _powers = [];
     private IReadOnlyList<Creature> _allies = [];
-    private CardModel? _handCard;
+    private CardModel? _costCard;
 
     // Void Form's remaining free plays change independently of its stack count.
     // All cards in the local hand share that allowance, so one visible card suffices.
     private (PowerModel, int, bool) ReadPower(PowerModel power) =>
-        (power, power.Amount, power is VoidFormPower form && _handCard != null &&
-            !HandHooks.VoidFormSkips(form, _handCard));
+        (power, power.Amount, power is VoidFormPower form && _costCard != null &&
+            !HandHooks.VoidFormSkips(form, _costCard));
 
-    internal void Capture(CardModel? handCard)
+    internal void Capture(CardModel? handCard, bool hasEnergy = false)
     {
-        _handCard = handCard;
+        _costCard = hasEnergy ? handCard : null;
         _relics.Clear();
         _powers.Clear();
         // Ensemble on a teammate can make the entire local hand free.

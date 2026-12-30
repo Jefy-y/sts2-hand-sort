@@ -18,6 +18,16 @@ internal sealed partial class CombatChecks
         RefreshAndExpect(_bash, _inflame, _defend);
         _bash.EnergyCost.SetThisTurn(2);
         RefreshAndExpect(_inflame, _defend, _bash);
+
+        // Only the two Basic cards can trade places when Energy breaks Rarity ties.
+        Configure("AddRarity", "Rarity/Handle", "Energy/Handle");
+        Expect(_defend, _bash, _inflame);
+        _bash.EnergyCost.SetThisTurn(0);
+        RefreshAndExpect(_bash, _defend, _inflame);
+        _bash.EnergyCost.SetThisTurn(2);
+        RefreshAndExpect(_defend, _bash, _inflame);
+        Configure("Rarity/Remove");
+        Expect(_inflame, _defend, _bash);
     }
 
     private void CheckPowerSurcharge()
@@ -78,7 +88,7 @@ internal sealed partial class CombatChecks
         var ensemble = model.ToMutable();
         ensemble.ApplyInternal(_peer.Creature, 1, false);
         Check(_bash.EnergyCost.GetWithModifiers(CostModifiers.All) == 0, "missing peer discount");
-        RefreshAndExpect(_bash, _defend, _inflame);
+        RefreshAndExpect(_defend, _bash, _inflame);
         ensemble.RemoveInternal();
         RefreshAndExpect(_inflame, _defend, _bash);
     }
@@ -87,7 +97,7 @@ internal sealed partial class CombatChecks
     {
         var power = ModelDb.Power<VoidFormPower>().ToMutable();
         power.ApplyInternal(_player.Creature, 1, false);
-        RefreshAndExpect(_bash, _defend, _inflame);
+        RefreshAndExpect(_defend, _bash, _inflame);
 
         // The free play is consumed and restored without changing the power's stack count.
         await power.AfterCardPlayed(_context, SinglePlay(_strike));
@@ -96,7 +106,7 @@ internal sealed partial class CombatChecks
 
         await power.BeforeSideTurnStart(_context, _state.CurrentSide, _state.Allies, _state);
         Check(_bash.EnergyCost.GetWithModifiers(CostModifiers.All) == 0, "free play was not restored");
-        RefreshAndExpect(_bash, _defend, _inflame);
+        RefreshAndExpect(_defend, _bash, _inflame);
         power.RemoveInternal();
         RefreshAndExpect(_inflame, _defend, _bash);
     }
@@ -133,7 +143,7 @@ internal sealed partial class CombatChecks
         await Generate(limbs);
         Expect(_inflame, _defend, _bash, limbs);
         CombatManager.Instance.History.CardPlayStarted(_state, SinglePlay(Create("WahBlast")));
-        RefreshAndExpect(limbs, _inflame, _defend, _bash);
+        RefreshAndExpect(_inflame, limbs, _defend, _bash);
         melody.GetMethod("LoseAll", [typeof(Player)])!.Invoke(null, [_player]);
         RefreshAndExpect(_inflame, _defend, _bash, limbs);
         await CardCmd.Discard(_context, limbs);
@@ -143,14 +153,56 @@ internal sealed partial class CombatChecks
     private async Task CheckRandomizedCost()
     {
         // Confused and Snecko Oil set model costs before the labels stop rolling.
+        await Frames(60);
+        Configure("BlockWhileSorting");
+        var held = _hand.GetCardHolder(_defend)!;
+        Press(1);
+        await Frames(3);
+        Check(held.GetParent() == _hand, "could not pick Defend before a cost change");
         _bash.EnergyCost.SetThisTurn(0);
         _hand.GetCardHolder(_bash)!.CardNode!.PlayRandomizeCostAnim();
-        RefreshAndExpect(_inflame, _defend, _bash);
+        Check(held.GetParent() == _hand.CardHolderContainer, "a rolling cost did not return Defend");
+        Expect(_inflame, _defend, _bash);
+        await Frames(2);
+        CheckBlockedPick("while the sorting cost is hidden");
         await Frames(45);
         Expect(_bash, _inflame, _defend);
         _bash.EnergyCost.SetThisTurn(2);
         _bash.InvokeEnergyCostChanged();
         await Frames(5);
+        Expect(_inflame, _defend, _bash);
+        CheckBlockedPick("while sorting after a cost change");
+        await Frames(40);
+        _hand.GetCardHolder(_bash)!.CardNode!.PlayRandomizeCostAnim();
+        CheckBlockedPick("at the start of a cost roll without a layout");
+        await Frames(10);
+        CheckBlockedPick("before the new cost is revealed");
+        await Frames(40);
+        await CancelShortcut(1);
+
+        Press(1);
+        await Frames(3);
+        Check(held.GetParent() == _hand, "could not pick Defend before its own cost roll");
+        held.CardNode!.PlayRandomizeCostAnim();
+        Check(held.GetParent() == _hand.CardHolderContainer, "a card rolling its own cost stayed held");
+        await Frames(45);
+        await CancelShortcut(1);
+
+        Configure("AddRarity", "Rarity/Handle", "Energy/Handle");
+        await Frames(45);
+        _bash.EnergyCost.SetThisTurn(0);
+        _hand.GetCardHolder(_bash)!.CardNode!.PlayRandomizeCostAnim();
+        await Frames(2);
+        CheckBlockedPick("while a secondary Energy cost is hidden");
+        Expect(_defend, _bash, _inflame);
+        await Frames(45);
+        Expect(_bash, _defend, _inflame);
+        _bash.EnergyCost.SetThisTurn(2);
+        _bash.InvokeEnergyCostChanged();
+        await Frames(5);
+        Expect(_defend, _bash, _inflame);
+        CheckBlockedPick("while a secondary Energy change reorders tied cards");
+        Configure("Rarity/Remove", "BlockWhileSorting");
         Expect(_inflame, _defend, _bash);
     }
 

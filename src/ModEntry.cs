@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
@@ -15,14 +16,7 @@ public static class ModEntry
         try
         {
             // Resolve the private game members before installing any controls.
-            _ = HandHooks.CanPlay;
-            _ = HandHooks.CostTween;
-            _ = HandHooks.Layout;
-            _ = HandHooks.Awaiting;
-            _ = HandHooks.BaseCost;
-            _ = HandHooks.Modifiers;
-            _ = HandHooks.LocalKeywords;
-            _ = HandHooks.VoidFormSkips;
+            RuntimeHelpers.RunClassConstructor(typeof(HandHooks).TypeHandle);
             harmony.PatchAll(typeof(ModEntry).Assembly);
             GD.Print($"[{Id}] {ModText.Current.Loaded}");
         }

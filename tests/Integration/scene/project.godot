@@ -11,3 +11,7 @@ file_logging/enable_file_logging=false
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080
+[input]
+; The game translates arrow keys after GUI dispatch, leaving these Godot bindings empty.
+ui_up={"deadzone": 0.5, "events": []}
+ui_down={"deadzone": 0.5, "events": []}

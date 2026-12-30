@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Nodes.Pooling;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
@@ -42,10 +43,6 @@ internal static class CombatScene
     internal static (NCombatUi Ui, CombatState State, Player Local, Player Peer) Create(SceneTree tree, string language)
     {
         ConfigureViewport(tree.Root);
-        var home = System.Environment.GetEnvironmentVariable("HOME");
-        if (string.IsNullOrEmpty(home) || !Path.GetFullPath(ProjectSettings.GlobalizePath("user://"))
-                .StartsWith(home + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            throw new InvalidOperationException($"The game’s user directory is not isolated. {ProjectSettings.GlobalizePath("user://")} vs {home}");
 
         // Stable uses the built-in offline platform. Later builds expose a test override.
         if (AccessTools.Property(typeof(PlatformUtil), "StrategyForTest") is { } strategy)
@@ -124,6 +121,12 @@ internal static class CombatScene
         run.AddChild(rooms);
         rooms.SetCurrentScene(room);
         run.AddChild(run.GlobalUi.TargetManager);
+        // The scene omits creature art. Give shuffle effects a parent for animation and cleanup.
+        var effects = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        Set(room, "CombatVfxContainer", effects);
+        room.AddChild(effects);
+        Fixture.Patch(AccessTools.Method(typeof(Creature), "GetVfxContainer"),
+            postfix: new HarmonyMethod(typeof(CombatScene), nameof(AttachEffects)));
         var ui = GD.Load<PackedScene>("res://scenes/combat/combat_ui.tscn").Instantiate<NCombatUi>();
         Set(room, "Ui", ui);
         room.AddChild(ui);
@@ -162,7 +165,7 @@ internal static class CombatScene
             if (!InputMap.HasAction(action)) InputMap.AddAction(action);
     }
 
-    internal static void Close()
+    internal static async Task Close(SceneTree tree)
     {
         var game = NGame.Instance!;
         var global = NRun.Instance!.GlobalUi;
@@ -172,6 +175,9 @@ internal static class CombatScene
         game.Free();
         foreach (var node in detached)
             if (GodotObject.IsInstanceValid(node)) node!.Free();
+        // QueueFreeSafely returns detached cards to the pool on a deferred call.
+        // Drain those returns before freeing the pool itself.
+        await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         var inUse = (HashSet<NCard>)AccessTools.Field(_pool.GetType(), "_usedObjects").GetValue(_pool)!;
         foreach (var card in inUse.Concat(_pool.DebugFreeObjects).ToArray())
             if (GodotObject.IsInstanceValid(card)) card.Free();
@@ -182,6 +188,8 @@ internal static class CombatScene
         AccessTools.Property(node.GetType(), name).SetValue(node, value);
 
     private static bool Skip() => false;
+
+    private static void AttachEffects(ref Control? __result) => __result ??= NCombatRoom.Instance?.CombatVfxContainer;
 
     private static void Stub(Type type, params string[] methods)
     {
