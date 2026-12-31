@@ -1,13 +1,15 @@
-Sortuj karty w ręce według typu lub aktualnego kosztu energii. Każda dobrana karta od razu trafia na swoje miejsce.
+Sortuj karty w ręce według aktualnego kosztu energii, typu karty, rzadkości lub słów kluczowych. Połącz do czterech kryteriów w dowolnej kolejności. Dobierane karty od razu trafiają na swoje miejsce.
 
 [h2]Jak korzystać z moda[/h2]
-W menu nad przyciskiem końca tury wybierz „[b]Typ[/b]” lub „[b]Energia[/b]”. Kliknij „[b]Sort. wył.[/b]”, aby włączyć sortowanie. Kliknij zielony przycisk „[b]Sort. wł.[/b]”, aby przywrócić pierwotną kolejność kart. Gra zapamiętuje oba ustawienia nawet po ponownym uruchomieniu.
+Kliknij [b]Sort. wył.[/b] nad przyciskiem końca tury, aby włączyć sortowanie. Kliknij [b]Sort. wł.[/b], aby przywrócić pierwotną kolejność. Ustawienia są zachowywane między rozgrywkami i po ponownym uruchomieniu gry.
 
-[b]Klawisze numeryczne odpowiadają kolejności kart na ekranie.[/b] Po dobraniu karty lub obniżeniu jej kosztu może się zmienić klawisz, którym ją zagrasz.
+Otwórz menu obok przycisku. Dodawaj kryteria za pomocą [b]+[/b] i przeciągaj uchwyty, aby zmienić ich kolejność. Kolejne kryterium rozstrzyga tylko remisy. Gdy wszystkie wartości są takie same, karty zachowują pierwotną kolejność. Strzałki zmieniają kierunek sortowania, a ołówek obok opcji [b]Słowa kluczowe[/b] pozwala ustawić kolejność grup.
+
+[b]Klawisze numeryczne odpowiadają kolejności kart na ekranie.[/b] Po dobraniu karty lub obniżeniu jej kosztu może się zmienić klawisz, którym ją zagrasz. Włącz opcję [b]Blokuj zagrywanie podczas sortowania[/b], aby uniknąć przypadkowego wyboru karty podczas dobierania, tasowania lub sortowania.
 
 Zmienia się tylko to, co widzisz. Efekty kart nadal uwzględniają pierwotną kolejność, a pozostali gracze w drużynie mogą grać bez tego moda.
 
-Wymaga gry Slay the Spire 2 w wersji 0.111.1 lub nowszej. Nie wymaga innych modów. Hand Sort obsługuje 17 języków. Język przycisków i podpowiedzi jest taki sam jak język gry.
+Wymaga gry Slay the Spire 2 w wersji 0.111.1 lub nowszej. Nie wymaga innych modów. Hand Sort obsługuje 17 języków.
 
 W komentarzach możesz zadawać pytania, zgłaszać błędy i proponować poprawki do tłumaczenia!
 

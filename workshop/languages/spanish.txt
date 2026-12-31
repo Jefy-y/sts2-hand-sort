@@ -1,13 +1,15 @@
-Ordena tu mano por tipo de carta o por su coste actual de energía. Cada carta que robas se coloca directamente en su sitio.
+Ordena tu mano por coste de energía actual, tipo de carta, rareza o palabras clave. Combina hasta cuatro criterios en el orden que prefieras. Las cartas que robes irán directamente a su sitio.
 
 [h2]Cómo usarlo[/h2]
-Elige [b]Tipo[/b] o [b]Energía[/b] en el menú que hay encima del botón de terminar el turno. Haz clic en [b]Sin ordenar[/b] para ordenar tu mano. Para volver al orden original, haz clic en el botón verde [b]Ordenada[/b]. El juego guarda ambos ajustes entre sesiones.
+Encima del botón de fin de turno, pulsa [b]Sin ordenar[/b] para ordenar la mano y [b]Ordenada[/b] para recuperar el orden original. Los ajustes se conservan entre partidas y al reiniciar el juego.
 
-[b]Las teclas numéricas siguen el orden de las cartas en pantalla.[/b] Al robar una carta o reducir su coste, puede cambiar la tecla con la que la juegas.
+Abre el menú de al lado. Añade criterios con [b]+[/b] y arrastra los tiradores para cambiar su prioridad. Cada criterio solo se aplica en caso de empate. Si todos coinciden, las cartas mantienen el orden original. Las flechas invierten el orden de cada criterio y el lápiz junto a [b]Palabras clave[/b] permite reorganizar los grupos.
+
+[b]Las teclas numéricas siguen el orden de las cartas en pantalla.[/b] Al robar una carta o reducir su coste, puede cambiar la tecla con la que la juegas. Activa [b]Bloquear jugadas al ordenar[/b] para evitar seleccionar la carta equivocada al robar, barajar u ordenar la mano.
 
 Solo cambia el orden en el que ves las cartas. Sus efectos siguen teniendo en cuenta el orden original y tus compañeros de equipo pueden jugar sin el mod.
 
-Requiere la versión 0.111.1 o posterior de Slay the Spire 2. No necesitas otros mods. Hand Sort está disponible en 17 idiomas. Los botones y los textos de ayuda se muestran en el idioma del juego.
+Requiere la versión 0.111.1 o posterior de Slay the Spire 2. No necesitas otros mods. Hand Sort está disponible en 17 idiomas.
 
 ¡Deja tus dudas, avisos de errores y sugerencias de traducción en los comentarios!
 

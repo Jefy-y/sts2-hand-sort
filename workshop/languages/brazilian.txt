@@ -1,13 +1,15 @@
-Ordene sua mão por tipo de carta ou custo atual de energia. Cada carta que você compra já vai direto para o lugar certo.
+Ordene sua mão por custo de energia atual, tipo de carta, raridade ou palavras-chave. Combine até quatro critérios na ordem que preferir. As cartas compradas vão direto para o lugar certo.
 
 [h2]Como usar[/h2]
-No menu acima do botão de encerrar o turno, escolha [b]Tipo[/b] ou [b]Energia[/b]. Clique em [b]Original[/b] para ordenar a mão. Para voltar à ordem original, clique no botão verde [b]Ordenada[/b]. O jogo salva as duas configurações para a próxima vez que você jogar.
+Acima do botão de encerrar o turno, clique em [b]Original[/b] para ordenar a mão e em [b]Ordenada[/b] para voltar à ordem original. Suas configurações ficam salvas entre partidas e mesmo depois de reiniciar o jogo.
 
-[b]As teclas numéricas seguem a ordem das cartas na tela.[/b] Ao comprar uma carta ou reduzir o custo dela, a tecla usada para jogá-la pode mudar.
+Abra o menu ao lado do botão. Adicione critérios com [b]+[/b] e arraste as alças para mudar a prioridade. Cada critério só desempata as cartas que continuam empatadas. Se o empate persistir, as cartas mantêm a ordem original. Use as setas para inverter a ordem de cada critério e o lápis ao lado de [b]Palavras-chave[/b] para organizar os grupos.
+
+[b]As teclas numéricas seguem a ordem das cartas na tela.[/b] Ao comprar uma carta ou reduzir o custo dela, a tecla usada para jogá-la pode mudar. Ative [b]Bloquear jogadas ao ordenar[/b] para evitar escolher a carta errada ao comprar cartas, embaralhar o baralho ou ordenar a mão.
 
 Só muda a ordem em que você vê as cartas. Os efeitos das cartas continuam seguindo a ordem original, e seus colegas de equipe podem jogar sem o mod.
 
-Requer a versão 0.111.1 ou superior de Slay the Spire 2. Não precisa de outros mods. O Hand Sort oferece suporte a 17 idiomas. Os botões e as dicas usam o idioma do jogo.
+Requer a versão 0.111.1 ou superior de Slay the Spire 2. Não precisa de outros mods. O Hand Sort oferece suporte a 17 idiomas.
 
 Dúvidas, relatos de bugs e sugestões de tradução são bem-vindos nos comentários!
 

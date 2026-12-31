@@ -1,13 +1,15 @@
-Triez votre main par type de carte ou par coût actuel en énergie. Chaque carte que vous piochez se glisse directement à sa place.
+Triez votre main par coût en énergie actuel, type de carte, rareté ou mots-clés. Combinez jusqu’à quatre critères dans l’ordre de votre choix. Chaque carte piochée se glisse directement à sa place.
 
 [h2]Mode d’emploi[/h2]
-Dans le menu au-dessus du bouton de fin de tour, choisissez [b]Type[/b] ou [b]Énergie[/b]. Cliquez sur [b]Tri inactif[/b] pour trier votre main. Pour retrouver l’ordre initial, cliquez sur le bouton vert [b]Tri actif[/b]. Le jeu conserve ces deux réglages d’une session à l’autre.
+Au-dessus du bouton de fin de tour, cliquez sur [b]Tri inactif[/b] pour activer le tri et sur [b]Tri actif[/b] pour retrouver l’ordre initial. Vos réglages sont conservés d’une partie à l’autre, même après un redémarrage.
 
-[b]Les touches numériques suivent l’ordre des cartes à l’écran.[/b] Quand vous piochez une carte ou réduisez son coût, la touche qui permet de la jouer peut changer.
+Ouvrez le menu à côté du bouton. Ajoutez un critère avec [b]+[/b] et faites glisser les poignées pour modifier l’ordre. Chaque critère départage les cartes encore à égalité. Les cartes à égalité sur tous les critères gardent leur ordre initial. Les flèches inversent le sens du tri et le crayon à côté de [b]Mots-clés[/b] permet de réorganiser les groupes.
+
+[b]Les touches numériques suivent l’ordre des cartes à l’écran.[/b] Quand vous piochez une carte ou réduisez son coût, la touche qui permet de la jouer peut changer. Activez [b]Bloquer les cartes pendant le tri[/b] pour éviter de sélectionner la mauvaise carte pendant la pioche, le mélange ou le tri.
 
 Seul l’affichage de votre main change. Les effets des cartes tiennent toujours compte de l’ordre initial et vos coéquipiers peuvent jouer sans le mod.
 
-Nécessite la version 0.111.1 ou ultérieure de Slay the Spire 2. Aucun autre mod n’est requis. Hand Sort est disponible en 17 langues. Les boutons et les infobulles s’affichent dans la langue du jeu.
+Nécessite la version 0.111.1 ou ultérieure de Slay the Spire 2. Aucun autre mod n’est requis. Hand Sort est disponible en 17 langues.
 
 N’hésitez pas à poser vos questions, à signaler des bugs ou à suggérer des traductions dans les commentaires !
 

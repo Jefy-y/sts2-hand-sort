@@ -1,13 +1,15 @@
-Elindeki kartları türlerine veya mevcut enerji bedellerine göre sırala. Çektiğin her kart anında yerini alır.
+Elindeki kartları güncel enerji bedeline, kart türüne, nadirliğe veya anahtar kelimelere göre sırala. En fazla dört kuralı dilediğin sırayla birleştir. Çektiğin kartlar doğrudan yerlerine gider.
 
 [h2]Nasıl kullanılır?[/h2]
-Turu bitirme düğmesinin üstündeki menüden [b]Tür[/b] veya [b]Enerji[/b] seçeneğini işaretle. Sıralamayı açmak için [b]Sırasız[/b] düğmesine tıkla. Kartları yeniden ilk sıralarında görmek için yeşil [b]Sıralı[/b] düğmesine tıkla. Oyunu yeniden açtığında her iki ayar da korunur.
+Turu bitirme düğmesinin üstündeki [b]Sırasız[/b] düğmesine tıklayarak sıralamayı aç. Orijinal düzene dönmek için [b]Sıralı[/b] düğmesine tıkla. Ayarların yeni bir koşuya başladığında veya oyunu yeniden açtığında da korunur.
 
-[b]Sayı tuşları, kartların ekrandaki sırasına göre çalışır.[/b] Bir kart çektiğinde veya bir kartın bedelini düşürdüğünde, o kartı oynamak için kullanacağın tuş değişebilir.
+Yandaki menüyü aç. [b]+[/b] ile kural ekle ve önceliği değiştirmek için soldaki tutamaçları sürükle. Sonraki kural yalnızca eşitlik durumunda uygulanır. Tüm değerler eşitse kartların ilk sırası korunur. Oklarla sıralama yönünü değiştirebilir, [b]Anahtar kelimeler[/b] yanındaki kalemle grupları yeniden sıralayabilirsin.
+
+[b]Sayı tuşları, kartların ekrandaki sırasına göre çalışır.[/b] Bir kart çektiğinde veya bir kartın bedelini düşürdüğünde, o kartı oynamak için kullanacağın tuş değişebilir. Kart çekerken, desteyi karıştırırken veya elin sıralanırken yanlış kartı seçmemek için [b]Sıralarken kart oynamayı engelle[/b] seçeneğini aç.
 
 Kartların sırası yalnızca senin ekranında değişir. Kart etkileri hâlâ ilk sıralamayı esas alır ve takım arkadaşların bu modu kurmadan oynayabilir.
 
-Slay the Spire 2 sürüm 0.111.1 veya üzeri gerekir. Başka bir moda ihtiyaç yoktur. Hand Sort 17 dili destekler. Düğmeler ve ipuçları oyunun dilinde görünür.
+Slay the Spire 2 sürüm 0.111.1 veya üzeri gerekir. Başka bir moda ihtiyaç yoktur. Hand Sort 17 dili destekler.
 
 Sorularını, hata bildirimlerini ve çeviri önerilerini yorumlarda paylaşabilirsin!
 

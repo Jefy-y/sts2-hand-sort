@@ -10,7 +10,11 @@ Choose how your cards line up in **Slay the Spire 2**. Combine up to four sort r
 
 Requires Slay the Spire 2 **0.111.1 or later**. The same ZIP works on stable 0.111.1 and beta 0.115.0.
 
-1. Quit the game. Download the **portable ZIP** from Releases and extract it.
+**Steam Workshop** — [Subscribe to Hand Sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3865824479) for automatic updates. If you previously installed the ZIP, move the manual copy out of `mods` before launching the game.
+
+**Manual install**
+
+1. Quit the game. Download the [**portable ZIP** from the latest release](https://github.com/Jefy-y/sts2-hand-sort/releases/latest) and extract it.
 2. In Steam, right-click **Slay the Spire 2** and choose **Manage → Browse local files**.
    On macOS, right-click `SlayTheSpire2.app`, choose **Show Package Contents**, then open `Contents/MacOS`.
 3. Copy the extracted `HandSort` folder into `mods` beside the game executable. Create `mods` if needed.

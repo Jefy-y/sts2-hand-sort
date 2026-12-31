@@ -1,13 +1,15 @@
-Sortiere deine Hand nach Kartentyp oder aktuellen Energiekosten. Jede Karte, die du ziehst, rutscht direkt an die richtige Stelle.
+Sortiere deine Hand nach aktuellen Energiekosten, Kartentyp, Seltenheit oder Schlüsselwörtern. Kombiniere bis zu vier Regeln in beliebiger Reihenfolge. Gezogene Karten rutschen direkt an ihren Platz.
 
 [h2]So geht’s[/h2]
-Wähle im Menü über der Schaltfläche zum Beenden deines Zuges [b]Typ[/b] oder [b]Energie[/b]. Klicke auf [b]Unsortiert[/b], um deine Hand zu sortieren. Klicke auf die grüne Schaltfläche [b]Sortiert[/b], um wieder die ursprüngliche Reihenfolge zu sehen. Das Spiel merkt sich beide Einstellungen auch nach einem Neustart.
+Klicke über der Schaltfläche zum Beenden deines Zuges auf [b]Unsortiert[/b], um die Sortierung einzuschalten. Mit [b]Sortiert[/b] kehrst du zur ursprünglichen Reihenfolge zurück. Deine Einstellungen bleiben auch nach einem Neustart erhalten.
 
-[b]Die Zifferntasten folgen der angezeigten Kartenreihenfolge.[/b] Wenn du eine Karte ziehst oder ihre Kosten senkst, kann sich die Taste ändern, mit der du sie ausspielst.
+Öffne das Menü daneben. Mit [b]+[/b] fügst du Regeln hinzu. Ziehe sie am Griff in die gewünschte Reihenfolge. Nur bei Gleichstand zählt die nächste Regel. Sind alle Werte gleich, bleibt die ursprüngliche Reihenfolge erhalten. Die Pfeile kehren die Sortierrichtung um. Mit dem Stift neben [b]Schlüsselwörter[/b] ordnest du die Gruppen an.
+
+[b]Die Zifferntasten folgen der angezeigten Kartenreihenfolge.[/b] Wenn du eine Karte ziehst oder ihre Kosten senkst, kann sich die Taste ändern, mit der du sie ausspielst. Aktiviere [b]Ausspielen beim Sortieren sperren[/b], um beim Ziehen, Mischen oder Sortieren nicht versehentlich die falsche Karte zu wählen.
 
 Nur die Anzeige deiner Hand ändert sich. Für Karteneffekte gilt weiterhin die ursprüngliche Reihenfolge. Deine Teammitglieder können auch ohne die Mod mitspielen.
 
-Du brauchst Slay the Spire 2 ab Version 0.111.1. Weitere Mods sind nicht erforderlich. Hand Sort unterstützt 17 Sprachen. Schaltflächen und Tooltips erscheinen in der Sprache des Spiels.
+Du brauchst Slay the Spire 2 ab Version 0.111.1. Weitere Mods sind nicht erforderlich. Hand Sort unterstützt 17 Sprachen.
 
 Fragen, Fehlermeldungen und Übersetzungsvorschläge sind in den Kommentaren willkommen!
 

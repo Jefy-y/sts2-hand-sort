@@ -1,13 +1,15 @@
-Ordina la mano per tipo di carta o per costo attuale in energia. Ogni carta che peschi va subito al suo posto.
+Ordina la mano per costo in energia attuale, tipo di carta, rarità o parole chiave. Combina fino a quattro criteri nell’ordine che preferisci. Le carte pescate vanno direttamente al loro posto.
 
 [h2]Come si usa[/h2]
-Scegli [b]Tipo[/b] o [b]Energia[/b] nel menu sopra il pulsante di fine turno. Fai clic su [b]Originale[/b] per ordinare la mano. Per tornare all’ordine originale, fai clic sul pulsante verde [b]Ordinata[/b]. Il gioco mantiene entrambe le impostazioni da una sessione all’altra.
+Sopra il pulsante di fine turno, fai clic su [b]Originale[/b] per ordinare la mano e su [b]Ordinata[/b] per ripristinare l’ordine originale. Le impostazioni restano valide anche nelle partite successive e dopo il riavvio.
 
-[b]I tasti numerici seguono l’ordine delle carte sullo schermo.[/b] Quando peschi una carta o ne riduci il costo, il tasto per giocarla può cambiare.
+Apri il menu accanto al pulsante. Aggiungi i criteri con [b]+[/b] e trascina le maniglie per cambiarne l’ordine. Ogni criterio si applica solo alle carte ancora a pari merito. Se tutti i valori coincidono, le carte mantengono l’ordine originale. Le frecce invertono l’ordine di un criterio. La matita accanto a [b]Parole chiave[/b] permette di riordinare i gruppi.
+
+[b]I tasti numerici seguono l’ordine delle carte sullo schermo.[/b] Quando peschi una carta o ne riduci il costo, il tasto per giocarla può cambiare. Attiva [b]Blocca le giocate durante il riordino[/b] per evitare di selezionare la carta sbagliata mentre peschi, rimescoli il mazzo o riordini la mano.
 
 Cambia solo l’ordine in cui vedi le carte. I loro effetti continuano a tenere conto dell’ordine originale e i tuoi compagni di squadra possono giocare senza la mod.
 
-Richiede Slay the Spire 2 versione 0.111.1 o successiva. Non servono altre mod. Hand Sort è disponibile in 17 lingue. I pulsanti e i suggerimenti sono nella lingua del gioco.
+Richiede Slay the Spire 2 versione 0.111.1 o successiva. Non servono altre mod. Hand Sort è disponibile in 17 lingue.
 
 Domande, segnalazioni di bug e suggerimenti per la traduzione sono benvenuti nei commenti!
 
