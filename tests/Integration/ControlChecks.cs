@@ -67,6 +67,7 @@ internal sealed class ControlChecks : IDisposable
     {
         using var checks = new ControlChecks();
         checks.CheckToolbar();
+        checks.CheckFocusFeedback();
         checks.CheckRuleSelection();
         checks.CheckDragging();
         checks.CheckGuardToggle();
@@ -90,6 +91,7 @@ internal sealed class ControlChecks : IDisposable
         Check(!_sortRect.Intersects(_ruleRect) && _sortRect.Position.X > 1720 &&
             _ruleRect.End.X <= 1920 && _ruleRect.End.Y < 780, "toolbar overlaps a focused tenth card or the exhaust pile");
         Click(_sortRect.GetCenter());
+        CheckFocus(_toggle, visible: false);
         Check(_requests.SequenceEqual([new SortPreferences(true, SortRule.Type)]), "mouse toggle fired the wrong action");
         Check(_toggle.ButtonPressed && _toggle.Text == "Sort on" && _toggle.GetGlobalRect() == _sortRect,
             "active button state or position");
@@ -103,6 +105,7 @@ internal sealed class ControlChecks : IDisposable
 
         FromHand();
         var type = ButtonAt("Type/Handle");
+        Check(_picker.GetGlobalRect().End.X == _ruleRect.End.X, "the sort menu does not align with the toolbar");
         Check(type.HasFocus() && _picker.GetNode<Label>("Title").Text == "Sort by" &&
             ButtonAt("Type/Remove").Disabled && !_extra.Visible && ButtonAt("AddEnergy").Visible &&
             ButtonAt("AddKeywords").Visible && ButtonAt("AddRarity").Visible && !ButtonAt("AddType").Visible,
@@ -122,12 +125,71 @@ internal sealed class ControlChecks : IDisposable
         Check(!_menu.Visible && _rule.HasFocus() && _requests.Count == 2, "selector did not dismiss the menu");
     }
 
+    private static void CheckFocus(Button button, bool visible)
+    {
+        Check(button.HasFocus(), $"lost focus on {button.GetPath()}");
+        Check((button.GetThemeStylebox("focus") is not StyleBoxEmpty) == visible,
+            $"expected focus outline on {button.GetPath()} to be {(visible ? "visible" : "hidden")}");
+    }
+
+    private void CheckFocusFeedback()
+    {
+        _card.GrabFocus();
+        KeyPress(Key.Tab);
+        CheckFocus(_rule, visible: true);
+
+        Click(_ruleRect.GetCenter());
+        var handle = ButtonAt("Type/Handle");
+        var direction = ButtonAt("Type/Direction");
+        CheckFocus(handle, visible: false);
+        Press("mega_select_card_1");
+        CheckFocus(handle, visible: false);
+        Press("ui_right");
+        CheckFocus(direction, visible: true);
+        _viewport.GetTree().EmitSignal(SceneTree.SignalName.ProcessFrame);
+        CheckFocus(direction, visible: true);
+        MoveMouse(new(500, 500));
+        CheckFocus(direction, visible: false);
+        Press("ui_left");
+        CheckFocus(handle, visible: true);
+        Hit("Type/Direction");
+        CheckFocus(direction, visible: false);
+        Hit("Type/Direction");
+        CheckFocus(direction, visible: false);
+        CheckTabOrder(_picker, "Type/Direction", "AddKeywords", "AddEnergy", "AddRarity", "BlockWhileSorting");
+        Hit("Type/Handle");
+        CheckFocus(handle, visible: false);
+        KeyPress(Key.Escape);
+        CheckFocus(_rule, visible: true);
+        MoveMouse(new(600, 500));
+        CheckFocus(_rule, visible: false);
+    }
+
+    private void CheckTabOrder(Control page, params string[] paths)
+    {
+        int before = _requests.Count;
+        page.GetNode<Button>(paths[0]).GrabFocus();
+        for (int i = 1; i < paths.Length; i++)
+        {
+            KeyPress(Key.Tab);
+            CheckFocus(page.GetNode<Button>(paths[i]), visible: true);
+        }
+        for (int i = paths.Length - 2; i >= 0; i--)
+        {
+            KeyPress(Key.Tab, shift: true);
+            CheckFocus(page.GetNode<Button>(paths[i]), visible: true);
+        }
+        Check(_requests.Count == before, "tabbing changed the sort settings");
+    }
+
     private void CheckRuleSelection()
     {
         _requests.Clear();
         var type = ButtonAt("Type/Handle");
         var energy = ButtonAt("Energy/Handle");
         FromHand();
+        var addEnergy = ButtonAt("AddEnergy");
+        float titleX = addEnergy.GetGlobalRect().Position.X + addEnergy.GetThemeStylebox("normal").ContentMarginLeft;
         Press("ui_down");
         Check(ButtonAt("AddKeywords").HasFocus(), "cannot reach unused keys with the controller");
         Press("ui_down");
@@ -136,6 +198,8 @@ internal sealed class ControlChecks : IDisposable
             _current.Rules.SequenceEqual([SortRule.Type, SortRule.Energy]) && !ButtonAt("AddEnergy").Visible &&
             _extra.Visible && _extra.Text == "+1" && _rule.Text == "Type" && _rule.GetGlobalRect() == _ruleRect,
             "adding Energy while off changed the primary rule, focus or button geometry");
+        Check(_picker.GetNode<Label>("Energy/Title").GetGlobalRect().Position.X == titleX,
+            "the Energy caption shifted sideways when added");
         var primary = RowColor(type);
         var secondary = RowColor(energy);
         Check(primary != secondary, "the primary sort rule has no accent");
@@ -162,7 +226,9 @@ internal sealed class ControlChecks : IDisposable
             "clicking a destination row unexpectedly flipped it");
         Hit("Energy/Handle");
         Check(RowColor(energy) != secondary, "a selected row looks unchanged");
+        CheckFocus(energy, visible: false);
         Check(Press("ui_cancel") && _menu.Visible && _current.Rules[0] == SortRule.Type, "cancel closed a marked row");
+        CheckFocus(energy, visible: true);
         Check(RowColor(energy) == secondary, "cancel left a highlight on Energy");
         foreach (bool enabled in new[] { true, false })
         {
@@ -186,6 +252,24 @@ internal sealed class ControlChecks : IDisposable
         _ => throw new InvalidOperationException("Missing row background.")
     };
 
+    private static void CheckRowHighlights(params Button[] buttons)
+    {
+        foreach (var button in buttons)
+            foreach (string state in new[] { "hover", "pressed", "focus" })
+            {
+                var box = (StyleBoxFlat)button.GetThemeStylebox(state);
+                float width = button.Size.X + box.ExpandMarginLeft + box.ExpandMarginRight;
+                int radius = box.CornerRadiusTopLeft;
+                Check(box.ExpandMarginLeft < 0 && box.ExpandMarginRight < 0 &&
+                    box.ExpandMarginTop < 0 && box.ExpandMarginBottom < 0 &&
+                    radius == box.CornerRadiusTopRight && radius == box.CornerRadiusBottomLeft &&
+                    radius == box.CornerRadiusBottomRight && radius > 0,
+                    $"{button.GetPath()} needs an inset, rounded {state} highlight");
+                Check(button.Name == "Handle" ? radius <= width / 4 : radius >= 10,
+                    $"{button.GetPath()} has the wrong {state} shape for its width");
+            }
+    }
+
     private void CheckDragging()
     {
         var type = ButtonAt("Type/Handle");
@@ -195,15 +279,34 @@ internal sealed class ControlChecks : IDisposable
         Check(_extra.Text == "+3" && !ButtonAt("AddKeywords").Visible && !ButtonAt("AddRarity").Visible,
             "all keys should be active exactly once");
         var keywords = ButtonAt("Keywords/Handle");
-        Drag(keywords, type.GetGlobalRect().GetCenter());
+        CheckRowHighlights(type, ButtonAt("Type/Direction"), ButtonAt("Type/Remove"), keywords, ButtonAt("Keywords/Edit"));
+        Drag(energy, energy.GetGlobalRect().GetCenter() - new Vector2(0, 22), beforeRelease: () =>
+        {
+            var row = energy.GetParent<Panel>();
+            var line = _picker.GetChildren().OfType<ColorRect>().Single(c => c.Visible && c.Color == SortGlyphs.Gold);
+            Check(line.ZIndex < row.ZIndex && line.GetGlobalRect().Position.X < row.GetGlobalRect().Position.X &&
+                line.GetGlobalRect().End.X > row.GetGlobalRect().End.X,
+                "the drop line must stay visible at both ends without crossing the dragged label");
+        });
+        Drag(keywords, type.GetGlobalRect().GetCenter(), grabFraction: 0.15f);
         Check(_current.Rules.SequenceEqual([SortRule.Keywords, SortRule.Type, SortRule.Energy, SortRule.Rarity]) &&
             _rule.Text == "Keywords" && !_picker.HasNode("Keywords/Direction") &&
-            _picker.GetNode<Label>("Type/Number").Text == "2", "dragging a tall row up lost the order");
-        Drag(type, keywords.GetGlobalRect().GetCenter());
-        Check(_current.Rules[0] == SortRule.Type, "could not drag Type above Keywords");
-        Drag(type, keywords.GetGlobalRect().GetCenter());
+            _picker.GetNode<Label>("Type/Number").Text == "2", "dragging from the top of the grip missed Type");
+        Drag(type, _picker.GetNode<Label>("Keywords/Edit/Summary").GetGlobalRect().GetCenter());
+        Check(_current.Rules[0] == SortRule.Type, "dropping on the preview did not move Type above Keywords");
+        Drag(type, _picker.GetNode<Label>("Keywords/Edit/Title").GetGlobalRect().GetCenter());
         Check(_current.Rules[0] == SortRule.Keywords && _current.Rules[1] == SortRule.Type,
-            "dropping on the Keywords handle did not move Type below its summary");
+            "dropping on the title did not move Type below Keywords");
+        Drag(keywords, type.GetGlobalRect().GetCenter(), motion: false, grabFraction: 0.85f);
+        Check(_current.Rules[1] == SortRule.Keywords, "quick drop from the bottom of the grip missed Type");
+        Drag(keywords, type.GetGlobalRect().GetCenter());
+        Check(_current.Rules[0] == SortRule.Keywords, "the center of the Keywords grip did not respond");
+        var preview = _picker.GetNode<Label>("Keywords/Edit/Summary").GetGlobalRect();
+        Drag(type, new(preview.GetCenter().X, preview.End.Y - 3), motion: false);
+        Check(_current.Rules[0] == SortRule.Type, "a quick drop near the bottom of the preview missed Keywords");
+        var title = _picker.GetNode<Label>("Keywords/Edit/Title").GetGlobalRect();
+        Drag(type, new(title.GetCenter().X, title.Position.Y + 3));
+        Check(_current.Rules[0] == SortRule.Keywords, "a drop near the top of the title missed Keywords");
         Drag(type, ButtonAt("Rarity/Handle").GetGlobalRect().GetCenter());
         Check(_current.Rules[^1] == SortRule.Type, "mouse could not drag down past two rows");
         Drag(type, energy.GetGlobalRect().GetCenter(), motion: false);
@@ -227,6 +330,9 @@ internal sealed class ControlChecks : IDisposable
         Hit("AddEnergy");
         Check(_current.Rules[^1] == SortRule.Energy && _current.IsDescending(SortRule.Energy),
             "re-adding a key lost its direction or duplicated it");
+        CheckTabOrder(_picker, "Close", "Keywords/Handle", "Keywords/Edit", "Keywords/Remove",
+            "Rarity/Handle", "Rarity/Direction", "Rarity/Remove", "Type/Handle", "Type/Direction", "Type/Remove",
+            "Energy/Handle", "Energy/Direction", "Energy/Remove", "BlockWhileSorting");
     }
 
     private void CheckGuardToggle()
@@ -248,6 +354,10 @@ internal sealed class ControlChecks : IDisposable
         var panel = _menu.GetNode<Control>("KeywordOrder");
         Button GroupButton(string name) => panel.GetNode<Button>(name);
         var otherHandle = GroupButton("Other/Handle");
+        var done = GroupButton("Done");
+        CheckFocus(otherHandle, visible: false);
+        Check(done.Size == new Vector2(194, 44) && done.GetRect().GetCenter().X == panel.Size.X / 2,
+            "Done should be one keyword column wide and centered");
         Check(panel.IsVisibleInTree() && !_picker.Visible && !panel.HasNode("Other/Remove") &&
             !panel.HasNode("AddOther") && panel.GetNode<Label>("Title").Text == "Keyword order" &&
             otherHandle.HasFocus(), "incorrect keyword editor or removable Other");
@@ -256,6 +366,11 @@ internal sealed class ControlChecks : IDisposable
         Check(Press("mega_select_card_1"), "keyword panel leaked a hand shortcut");
         Check(KeyPress(Key.Down) && _current.Groups[1] == KeywordGroup.Other && otherHandle.HasFocus(),
             "keyboard Down did not move the keyword");
+        CheckFocus(otherHandle, visible: true);
+        CheckRowHighlights(otherHandle, GroupButton("Unplayable/Remove"));
+        CheckTabOrder(panel, "Back", "Close", "Unplayable/Handle", "Unplayable/Remove", "Other/Handle",
+            "AddEthereal", "AddInnate", "AddRetain", "AddSly", "AddExhaust", "AddEternal", "Done");
+        otherHandle.GrabFocus();
         Check(KeyPress(Key.Up) && _current.Groups[0] == KeywordGroup.Other && otherHandle.HasFocus(),
             "keyboard Up did not restore the keyword");
         foreach (var name in new[] { "Ethereal", "Innate", "Retain", "Sly", "Exhaust", "Eternal" })
@@ -265,6 +380,9 @@ internal sealed class ControlChecks : IDisposable
             Click(add.GetGlobalRect().GetCenter());
         }
         _ui.Size = new(1920, 840);
+        Check(panel.GetGlobalRect().End.X == _ruleRect.End.X, "the scaled keyword editor does not align with the toolbar");
+        Check(Mathf.IsEqualApprox(done.GetGlobalRect().GetCenter().X, panel.GetGlobalRect().GetCenter().X),
+            "Done shifted sideways with all keyword groups active");
         Check(panel.GetGlobalRect().Position.Y >= 0 &&
             panel.GetGlobalRect().End.Y < _toggle.GetGlobalRect().Position.Y, "keyword editor extends off the screen");
         Drag(otherHandle, GroupButton("Ethereal/Handle").GetGlobalRect().GetCenter());
@@ -286,11 +404,32 @@ internal sealed class ControlChecks : IDisposable
         var summary = _picker.GetNode<Label>("Keywords/Edit/Summary");
         Check(ButtonAt("Keywords/Edit").GetGlobalRect().Encloses(summary.GetGlobalRect()),
             "the pencil focus border crosses the keyword summary");
+        var grip = ButtonAt("Keywords/Handle").GetGlobalRect();
+        var ruleNumber = _picker.GetNode<Label>("Keywords/Number");
+        var groupNumber = panel.GetNode<Label>("Other/Number");
+        Check(ruleNumber.GetThemeFontSize("font_size") < groupNumber.GetThemeFontSize("font_size") &&
+            ruleNumber.GetThemeColor("font_color").V < groupNumber.GetThemeColor("font_color").V,
+            "sort rule numbers should be smaller and dimmer than keyword group numbers");
+        var number = ruleNumber.GetGlobalRect();
+        var preview = summary.GetGlobalRect();
+        Check(grip.GetCenter().Y == _picker.GetNode<Panel>("Keywords").GetGlobalRect().GetCenter().Y &&
+            grip.End.Y >= preview.End.Y && grip.End.X < preview.Position.X,
+            "the Keywords grip must be centered beside both lines without covering the preview");
+        Check(preview.Position.X >= number.Position.X && preview.Position.X <= number.GetCenter().X &&
+            preview.Position.Y >= number.End.Y, "the keyword preview must start under the priority number");
         Check(summary.Text.StartsWith("Others") &&
             ButtonAt("Keywords/Edit").AccessibilityName.Contains("Eternal"), "lost compact or full group order");
-        Hit("Keywords/Edit");
-        Click(GroupButton("Done").GetGlobalRect().GetCenter());
+        Click(new(preview.Position.X + 5, preview.GetCenter().Y));
+        Check(panel.IsVisibleInTree(), "clicking the first word of the preview did not open the editor");
+        Click(done.GetGlobalRect().GetCenter() - new Vector2(130, 0));
+        Check(panel.IsVisibleInTree(), "the empty space beside Done still accepts clicks");
+        Click(done.GetGlobalRect().GetCenter());
         Check(ButtonAt("Keywords/Edit").HasFocus() && _picker.IsVisibleInTree(), "Done lost focus");
+        CheckFocus(ButtonAt("Keywords/Edit"), visible: false);
+        Hit("Keywords/Edit");
+        Check(Press("ui_up") && Press("ui_up") && done.HasFocus() && Press("ui_select") &&
+            ButtonAt("Keywords/Edit").HasFocus(), "controller could not return through Done");
+        CheckFocus(ButtonAt("Keywords/Edit"), visible: true);
         Hit("Keywords/Edit");
         Click(GroupButton("Close").GetGlobalRect().GetCenter());
         Check(!_menu.Visible && _rule.HasFocus(), "editor close button");
@@ -429,6 +568,7 @@ internal sealed class ControlChecks : IDisposable
         _card.GrabFocus();
         Press("ui_down");
         Check(_toggle.HasFocus(), "can't enter sort control from a hand card");
+        CheckFocus(_toggle, visible: true);
         Press("ui_right");
         Check(_rule.HasFocus(), "can't reach rule selector");
         Press("ui_select");
@@ -449,17 +589,27 @@ internal sealed class ControlChecks : IDisposable
         return handled;
     }
 
-    private bool KeyPress(Key key)
+    private bool KeyPress(Key key, bool shift = false)
     {
-        _viewport.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true }, true);
+        void Send(bool pressed) => _viewport.PushInput(new InputEventKey
+        {
+            Keycode = key,
+            PhysicalKeycode = key,
+            ShiftPressed = shift,
+            Pressed = pressed
+        }, true);
+
+        Send(true);
         bool handled = _viewport.IsInputHandled();
-        _viewport.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = false }, true);
+        Send(false);
         return handled;
     }
 
-    private void Drag(Button handle, Vector2 target, bool cancel = false, bool motion = true, Action? beforeRelease = null)
+    private void Drag(Button handle, Vector2 target, bool cancel = false, bool motion = true,
+        Action? beforeRelease = null, float grabFraction = 0.5f)
     {
-        var start = handle.GetGlobalRect().GetCenter();
+        var rect = handle.GetGlobalRect();
+        var start = rect.Position + rect.Size * new Vector2(0.5f, grabFraction);
         _viewport.PushInput(new InputEventMouseMotion { Position = start }, true);
         SendMouseButton(start, true);
         if (motion)
@@ -487,6 +637,18 @@ internal sealed class ControlChecks : IDisposable
         _viewport.PushInput(new InputEventMouseMotion { Position = point }, true);
         SendMouseButton(point, true);
         SendMouseButton(point, false);
+    }
+
+    private void MoveMouse(Vector2 point)
+    {
+        // Move outside the mod, where no Hand Sort button receives a GUI event.
+        Input.ParseInputEvent(new InputEventMouseMotion
+        {
+            Position = point,
+            GlobalPosition = point,
+            Relative = point - _viewport.GetWindow().GetMousePosition()
+        });
+        Input.FlushBufferedEvents();
     }
 
     private void SendMouseButton(Vector2 point, bool down) =>

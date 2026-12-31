@@ -29,12 +29,11 @@ internal sealed class KeywordPanel : SortPage, IDisposable
             row.Body.MouseEntered += () => _preview.Highlight(group);
             row.Body.MouseExited += () => _preview.Highlight(null);
             Caption(row.Body, "Title", 94, 0, Inner - 250, 46);
-            var count = Caption(row.Body, "Count", Inner - 152, 0, 94, 46);
-            count.HorizontalAlignment = HorizontalAlignment.Right;
+            var count = Caption(row.Body, "Count", Inner - 140, 0, 82, 46);
             count.AddThemeColorOverride("font_color", SortGlyphs.Muted);
             _counts.Add(group, count);
         }
-        _done = AddButton(Frame, "Done", 18, 0, Inner, 44, done);
+        _done = AddButton(Frame, "Done", 0, 0, KeywordColumnWidth, 44, done);
         _done.ThemeTypeVariation = SortTheme.Done;
     }
 

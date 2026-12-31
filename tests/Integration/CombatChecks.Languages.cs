@@ -93,6 +93,11 @@ internal sealed partial class CombatChecks
     {
         var preferences = SortPreferences.Load();
         var panel = OpenKeywordOrder();
+        var done = panel.GetNode<Button>("Done");
+        if (rule.GetThemeStylebox("focus") is StyleBoxTexture toolbarGlow)
+            Check(done.GetThemeStylebox("focus") is StyleBoxTexture focus &&
+                focus.ModulateColor.A > 0 && focus.ModulateColor.A < toolbarGlow.ModulateColor.A,
+                "Done needs a visible, softer glow than the toolbar");
         foreach (string language in languages)
         {
             LocManager.Instance.SetLanguage(language);
@@ -101,10 +106,15 @@ internal sealed partial class CombatChecks
             Caption(rule, text.CompactName);
             Check(rule.GetNode<Label>("Extra").Text == "+3" && panel.GetNode<Label>("Title").Text == text.Title &&
                 panel.GetNode<Button>("Unplayable/Handle").HasFocus(), $"editor state in {language}");
-            Caption(panel.GetNode<Button>("Done"), text.Done);
+            Caption(done, text.Done);
+            var other = panel.GetNode<Label>("Other/Count");
             foreach (var group in preferences.Groups)
             {
                 var title = panel.GetNode<Label>($"{group}/Title");
+                var count = panel.GetNode<Label>($"{group}/Count");
+                Check(count.HorizontalAlignment == HorizontalAlignment.Left && count.Position.X == other.Position.X &&
+                    count.Position.X >= title.GetRect().End.X + 12,
+                    $"{group} count needs a shared leading edge and space after the name in {language}");
                 var expected = group == KeywordGroup.Other ? text.Other :
                     new LocString("card_keywords", $"{group.ToString().ToUpperInvariant()}.title").GetFormattedText();
                 Check(title.Text == expected, $"wrong {group} translation in {language}");
@@ -112,7 +122,6 @@ internal sealed partial class CombatChecks
                     $"missing reorder label in {language}");
             }
             CheckLabels(panel, language);
-            var other = panel.GetNode<Label>("Other/Count");
             var marker = _hand.GetCardHolder(_bash)!.GetNode<Label>("HandSortGroup");
             Check(other.Text == text.Count(3) && marker.Text == text.Others && marker.IsVisibleInTree(),
                 $"incorrect localized count or marker for Other in {language}");
@@ -146,6 +155,12 @@ internal sealed partial class CombatChecks
         Check(button.Text == expected && Covers(font, expected), $"bad caption for {button.Name}: {expected}");
         Check(extent.X + padding.X <= button.Size.X && extent.Y + padding.Y <= button.Size.Y,
             $"caption clipped for {button.Name}: {expected} at size {size} ({extent} in {button.Size})");
+        if (button.ThemeTypeVariation == SortTheme.Toggle)
+        {
+            float sideGap = (button.Size.X - extent.X) / 2;
+            Check(sideGap >= (LocManager.Instance.Language == "eng" ? 10 : 6),
+                $"{expected} is too close to the angled button frame ({sideGap}px per side)");
+        }
         if (button.GetNodeOrNull<Label>("Extra") is { Visible: true } extra)
         {
             float captionRight = style.ContentMarginLeft + (button.Size.X - padding.X + extent.X) / 2;

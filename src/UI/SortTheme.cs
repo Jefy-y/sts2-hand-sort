@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Helpers;
 
 namespace HandSort;
 
@@ -6,7 +7,8 @@ namespace HandSort;
 internal static class SortTheme
 {
     internal const string Toggle = "SortToggle", Rule = "SortRule", Keywords = "SortKeywords";
-    internal const string First = "SortFirst", Row = "SortRow", Other = "SortOther", Number = "SortNumber";
+    internal const string First = "SortFirst", Row = "SortRow", Other = "SortOther";
+    internal const string RowAction = "SortRowAction", Grip = "SortGrip";
     internal const string AddRule = "AddSortRule", AddKeyword = "AddKeyword", Done = "SortDone";
     internal static readonly Color Ink = new("131f2e");
 
@@ -33,23 +35,51 @@ internal static class SortTheme
         Rows(theme);
         DoneButton(theme);
         MenuButtons(theme, "Button", 4);
+        MenuButtons(theme, RowAction, 4);
+        MenuButtons(theme, Grip, 4);
         MenuButtons(theme, "CheckBox", 12);
-        MenuButtons(theme, AddRule, 98);
+        MenuButtons(theme, AddRule, SortPicker.TitleLeft);
         MenuButtons(theme, AddKeyword, 40);
-        Toolbar(theme, frame, Toggle, 3, 3);
+        Toolbar(theme, frame, Toggle, 6, 6);
         Toolbar(theme, frame, Rule, 17, 23);
         Toolbar(theme, frame, Keywords, 9, 24);
         if (endTurn?.GetNodeOrNull<TextureRect>("Visuals/Glow")?.Texture is { } glow)
         {
             var halo = CombatFrame(glow, new Color("ffda86df"));
-            foreach (string type in new[] { Toggle, Rule, Keywords, Done })
+            foreach (string type in new[] { Toggle, Rule, Keywords })
                 theme.SetStylebox("focus", type, halo);
+            theme.SetStylebox("focus", Done, CombatFrame(glow, new Color("ffda8680")));
         }
         return theme;
     }
 
-    internal static Texture2D? Texture(string path) =>
-        ResourceLoader.Exists(path, "Texture2D") ? ResourceLoader.Load<Texture2D>(path) : null;
+    internal static Texture2D? Texture(string path)
+    {
+        if (!ResourceLoader.Exists(path)) return null;
+        return ResourceLoader.Load(path) switch
+        {
+            Texture2D texture => texture,
+            // Godot imports the game's quill cursor as an image.
+            Image image => ImageTexture.CreateFromImage(image),
+            _ => null
+        };
+    }
+
+    internal static Texture2D? RuleIcon(SortRule rule, string? energyPrefix) => rule switch
+    {
+        SortRule.Type => Texture("res://images/packed/card_library/type_sort_other.png"),
+        SortRule.Energy => EnergyIcon(energyPrefix),
+        SortRule.Rarity => Texture("res://images/ui/reward_screen/reward_icon_rare.png"),
+        SortRule.Keywords => Texture("res://images/packed/common_ui/cursor_quill.png"),
+        _ => throw new ArgumentOutOfRangeException(nameof(rule))
+    };
+
+    private static Texture2D? EnergyIcon(string? prefix)
+    {
+        // The game resolves both atlas sprites and standalone orbs such as the Fool's.
+        if (!string.IsNullOrEmpty(prefix) && Texture(EnergyIconHelper.GetPath(prefix)) is { } orb) return orb;
+        return Texture(EnergyIconHelper.GetPath("colorless"));
+    }
 
     private static void MenuFrame(Theme theme)
     {
@@ -83,9 +113,6 @@ internal static class SortTheme
 
     private static void Rows(Theme theme)
     {
-        theme.SetTypeVariation(Number, "Label");
-        theme.SetStylebox("normal", Number, Flat("12242dcc", "aa95665c", 1));
-        theme.SetColor("font_color", Number, SortGlyphs.Gold);
         var item = Texture("res://images/ui/reward_screen/reward_item_button.png");
         AddRow(First, new("91b7a8"), "235849");
         AddRow(Row, new("97788a"), "2a4452");
@@ -115,11 +142,22 @@ internal static class SortTheme
 
     private static void MenuButtons(Theme theme, string type, int left)
     {
-        if (type is AddRule or AddKeyword) theme.SetTypeVariation(type, "Button");
+        if (type is RowAction or Grip or AddRule or AddKeyword) theme.SetTypeVariation(type, "Button");
         var normal = new StyleBoxEmpty { ContentMarginLeft = left, ContentMarginRight = 6 };
         theme.SetStylebox("normal", type, normal);
         theme.SetStylebox("disabled", type, normal);
         var hover = Flat("79aca838", "8cb4b794", 1);
+        if (type is RowAction or Grip)
+        {
+            // Keep both outlines inside the curved row artwork without shrinking the hit area.
+            int radius = type == Grip ? 7 : 15;
+            int inset = type == Grip ? 4 : 3;
+            hover.SetCornerRadiusAll(radius);
+            hover.SetExpandMarginAll(-inset);
+            var focus = Flat("00000000", "ffdf86", 2, radius - 2);
+            focus.SetExpandMarginAll(-inset - 2);
+            theme.SetStylebox("focus", type, focus);
+        }
         hover.ContentMarginLeft = left;
         hover.ContentMarginRight = 6;
         theme.SetStylebox("hover", type, hover);

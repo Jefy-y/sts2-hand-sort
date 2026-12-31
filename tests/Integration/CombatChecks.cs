@@ -83,6 +83,8 @@ internal sealed partial class CombatChecks
             }
 
             combat.CheckFirstLaunch();
+            combat.CheckRuleIcons();
+            combat.CheckControllerFocus();
             await combat.CheckAdditionalSortModes();
             await combat.CheckSelectedTransformation(); // Sorting on.
             await combat.CheckLanguages();
@@ -130,6 +132,40 @@ internal sealed partial class CombatChecks
         Toggle();
         Expect(_inflame, _defend, _bash);
         Check(SortPreferences.Load() == new SortPreferences(true, SortRule.Energy), "sort state not saved");
+    }
+
+    private void CheckRuleIcons()
+    {
+        var picker = _ui.GetNode<Control>("HandSort/Menu/Picker");
+        Texture2D Icon(string row)
+        {
+            var icon = picker.GetNodeOrNull<TextureRect>($"{row}/Icon");
+            Check(icon?.Texture != null && icon.Size == new Vector2(22, 22) &&
+                icon.MouseFilter == Control.MouseFilterEnum.Ignore, $"missing or incorrectly configured icon on {row}");
+            return icon!.Texture;
+        }
+
+        foreach (var rule in Enum.GetValues<SortRule>())
+            Check(Icon(rule.ToString()) == Icon($"Add{rule}"), $"adding {rule} changed its icon");
+        Check(Icon("Type").ResourcePath == "res://images/packed/card_library/type_sort_other.png", "Other card icon");
+        Check(Icon("Energy").ResourcePath == _player.Character.CardPool.EnergyIconPath, "local character's energy orb");
+        Check(Icon("Rarity").ResourcePath == "res://images/ui/reward_screen/reward_icon_rare.png", "rare card icon");
+        var quill = GD.Load<Image>("res://images/packed/common_ui/cursor_quill.png");
+        using var keywords = Icon("Keywords").GetImage();
+        Check(keywords.GetData().SequenceEqual(quill.GetData()), "quill cursor texture");
+
+        // Older game versions don't have the Fool. Exercise every pool the loaded game provides.
+        foreach (var character in ModelDb.AllCharacters)
+        {
+            var pool = character.CardPool;
+            var icon = SortTheme.RuleIcon(SortRule.Energy, pool.EnergyColorName);
+            Check(icon?.ResourcePath == pool.EnergyIconPath, $"wrong energy orb for {character.Id}");
+        }
+        foreach (string? prefix in new string?[] { null, "missing_character" })
+        {
+            var icon = SortTheme.RuleIcon(SortRule.Energy, prefix);
+            Check(icon?.ResourcePath == EnergyIconHelper.GetPath("colorless"), "missing energy orb did not use colorless");
+        }
     }
 
     private void CheckCombatStyle(Button rule)

@@ -2,15 +2,62 @@ using Godot;
 using HandSort;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Saves;
 
 internal sealed partial class CombatChecks
 {
+    private void CheckControllerFocus()
+    {
+        var manager = NControllerManager.Instance!;
+        var input = AccessTools.Property(typeof(NControllerManager), "InputType");
+        var previous = manager.InputType;
+        try
+        {
+            var rule = _ui.GetNode<Button>("HandSort/Rule").GetGlobalRect().GetCenter();
+            MouseButtonAt(rule, true);
+            MouseButtonAt(rule, false);
+            var picker = _ui.GetNode<Control>("HandSort/Menu/Picker");
+            CheckSwitch(picker.GetNode<Button>("Energy/Handle"), InputType.Controller);
+            Click(picker, "AddKeywords");
+            var editor = OpenKeywordOrder();
+            CheckSwitch(editor.GetNode<Button>("Other/Handle"), InputType.KeyboardOnlyMode);
+            CloseKeywordOrder();
+            Configure("Keywords/Remove");
+        }
+        finally
+        {
+            input.SetValue(manager, previous);
+        }
+
+        void CheckSwitch(Button handle, InputType mode)
+        {
+            Check(handle.HasFocus() && handle.GetThemeStylebox("focus") is StyleBoxEmpty,
+                $"mouse opened {handle.GetPath()} with a focus outline");
+            // The game redirects focus before notifying listeners of an input change.
+            input.SetValue(manager, mode);
+            ActiveScreenContext.Instance.FocusOnDefaultControl();
+            manager.EmitSignal(NControllerManager.SignalName.ControllerDetected);
+            Check(handle.IsVisibleInTree() && handle.HasFocus() && handle.GetThemeStylebox("focus") is StyleBoxFlat,
+                $"entering {mode} lost the menu or its visible focus");
+            Input.ParseInputEvent(new InputEventMouseMotion { Relative = new Vector2(-2000, -2000) });
+            Input.FlushBufferedEvents();
+            Check(handle.GetThemeStylebox("focus") is StyleBoxFlat, "cursor warp hid controller focus");
+            input.SetValue(manager, InputType.MouseAndKeyboard);
+            _tree.Root.GuiReleaseFocus();
+            manager.EmitSignal(NControllerManager.SignalName.MouseDetected);
+            Check(handle.IsVisibleInTree() && handle.HasFocus() && handle.GetThemeStylebox("focus") is StyleBoxEmpty,
+                $"returning from {mode} lost the menu or left the outline visible");
+        }
+    }
+
     private async Task CheckUnrelatedChild()
     {
         var container = _hand.CardHolderContainer;

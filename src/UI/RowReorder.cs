@@ -27,11 +27,12 @@ internal sealed class OrderRow(Panel body, Label number, Button handle, Button? 
 internal sealed class RowReorder
 {
     private const float DragThreshold = 4;
+    private const int GuideOverhang = 7;
     private readonly ColorRect _line = new()
     {
         Color = SortGlyphs.Gold,
         Visible = false,
-        ZIndex = 2,
+        ZIndex = 1,
         MouseFilter = Control.MouseFilterEnum.Ignore
     };
     private readonly Control _frame;
@@ -86,7 +87,7 @@ internal sealed class RowReorder
         if (_rows.Count <= 1) return;
         _picked = row;
         row.Body.AddThemeStyleboxOverride("panel", row.Body.GetThemeStylebox("picked"));
-        row.Body.ZIndex = 1;
+        row.Body.ZIndex = _line.ZIndex + 1;
     }
 
     internal bool ChooseDestination(Button button)
@@ -149,17 +150,16 @@ internal sealed class RowReorder
         else if (mouse is InputEventMouseMotion && row == _pointer)
         {
             if (!mouse.ButtonMask.HasFlag(MouseButtonMask.Left)) Cancel();
-            else Drag(row, point.Y - _startY);
+            else Drag(row, point.Y);
         }
     }
 
     private void Release(OrderRow row, Vector2 point, bool click)
     {
         // On a fast drop the release can be the first event past the drag threshold.
-        float delta = point.Y - _startY;
-        if (_line.Visible || Math.Abs(delta) >= DragThreshold)
+        if (_line.Visible || Math.Abs(point.Y - _startY) >= DragThreshold)
         {
-            int target = Destination(row, delta);
+            int target = Destination(row, point.Y);
             Cancel();
             if (point.X >= -10 && point.X <= _frame.Size.X + 10) Move(row, target);
         }
@@ -170,38 +170,37 @@ internal sealed class RowReorder
         }
     }
 
-    private void Drag(OrderRow row, float delta)
+    private void Drag(OrderRow row, float pointerY)
     {
+        float delta = pointerY - _startY;
         if (!_line.Visible)
         {
             if (Math.Abs(delta) < DragThreshold) return;
             Unmark();
             Pick(row);
         }
-        int index = Destination(row, delta);
+        int index = Destination(row, pointerY);
         var targetRow = _rows[index].Body;
         float top = _rows[0] == row ? _originY : _rows[0].Body.Position.Y;
         float end = (_rows[^1] == row ? _originY : _rows[^1].Body.Position.Y) + _rows[^1].Body.Size.Y;
         row.Body.Position = new(row.Body.Position.X, Math.Clamp(_originY + delta, top, end - row.Body.Size.Y));
-        _line.Position = new(row.Body.Position.X, targetRow == row.Body ? _originY - 4 :
+        // Leave the ends visible in the gutters when the dragged row covers the drop line.
+        _line.Position = new(row.Body.Position.X - GuideOverhang, targetRow == row.Body ? _originY - 4 :
             targetRow.Position.Y + (delta > 0 ? targetRow.Size.Y + 2 : -4));
-        _line.Size = new(row.Body.Size.X, 2);
+        _line.Size = new(row.Body.Size.X + 2 * GuideOverhang, 2);
         _line.Show();
     }
 
-    private int Destination(OrderRow source, float delta)
+    // The whole row is a drop target, including both lines of Keywords.
+    private int Destination(OrderRow source, float pointerY)
     {
         int start = IndexOf(source.Body), target = start;
-        float center = _originY + source.Handle.GetRect().GetCenter().Y + delta;
-        int direction = Math.Sign(delta);
+        int direction = Math.Sign(pointerY - _startY);
         if (direction == 0) return start;
         for (int i = start + direction; i >= 0 && i < _rows.Count; i += direction)
         {
-            // The Keywords summary makes the row taller, but the grip stays at the top.
-            var row = _rows[i];
-            float inset = row.Handle.Size.Y * 0.35f;
-            float threshold = row.Body.Position.Y + (direction > 0 ? inset : row.Body.Size.Y - inset);
-            if ((center - threshold) * direction < 0) break;
+            var bounds = _rows[i].Body.GetRect();
+            if (direction > 0 ? pointerY < bounds.Position.Y : pointerY >= bounds.End.Y) break;
             target = i;
         }
         return target;

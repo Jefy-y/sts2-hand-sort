@@ -9,12 +9,14 @@ namespace HandSort;
 
 internal sealed class SortControl : IDisposable
 {
-    private const int RuleWidth = 108, ToggleWidth = 80;
+    internal const int RightMargin = 4;
+    private const int RuleWidth = 108, ToggleWidth = 84;
     private readonly NCombatUi _ui;
     private readonly Action<SortPreferences> _apply;
     private readonly Func<bool> _canInteract;
     private readonly LocManager? _locale = LocManager.Instance;
     private readonly Font _baseFont;
+    private readonly SortFocus _focus;
     private readonly Control _root = new()
     {
         Name = "HandSort",
@@ -47,7 +49,8 @@ internal sealed class SortControl : IDisposable
         _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         // The hand can reach x = 1720 when the tenth card is focused at 1920 × 1080.
-        _rule = ToolbarButton("Rule", -8 - RuleWidth, RuleWidth, OpenMenu);
+        const int ruleLeft = -RightMargin - RuleWidth;
+        _rule = ToolbarButton("Rule", ruleLeft, RuleWidth, OpenMenu);
         _rule.Draw += DrawRule;
         _extra = new Label
         {
@@ -63,7 +66,8 @@ internal sealed class SortControl : IDisposable
         _rule.AddChild(_extra);
         // A second click on the selector dismisses the menu. Keep the toggle above it.
         _root.AddChild(_menu);
-        _toggle = ToolbarButton("Toggle", -11 - ToggleWidth - RuleWidth, ToggleWidth,
+        _focus = new SortFocus(_menu, NGame.Instance?.InputManager?.ControllerManager);
+        _toggle = ToolbarButton("Toggle", ruleLeft - 3 - ToggleWidth, ToggleWidth,
             () => _apply(_preferences with { Enabled = !_preferences.Enabled }), toggleMode: true);
         _menu.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _menu.VisibilityChanged += () =>
@@ -76,6 +80,7 @@ internal sealed class SortControl : IDisposable
         {
             if (e is InputEventMouseButton { Pressed: true })
             {
+                _focus.Hide();
                 _menu.AcceptEvent();
                 CloseMenu();
             }
@@ -133,7 +138,7 @@ internal sealed class SortControl : IDisposable
 
     private void RefreshStateText(ModText text)
     {
-        SortCaption.Set(_toggle, _preferences.Enabled ? text.SortOn : text.SortOff, 18, inset: 3);
+        SortCaption.Set(_toggle, _preferences.Enabled ? text.SortOn : text.SortOff, 17, inset: 4);
         var keywordText = KeywordText.For(_locale?.Language);
         var primary = _preferences.Rules[0];
         int additional = _preferences.Rules.Count - 1;
@@ -194,15 +199,19 @@ internal sealed class SortControl : IDisposable
     // The game rewrites card neighbors after every layout. Listen only to the focused holder.
     private void OnFocus(Control? focus)
     {
-        if (focus != null && !_root.IsAncestorOf(focus))
+        var holders = _ui.Hand?.CardHolderContainer;
+        bool inHand = focus == holders || (focus is NHandCardHolder && focus.GetParent() == holders);
+        if (_menu.Visible && (focus == null || inHand) && _focus.SwitchingInput) return;
+        bool inside = focus != null && _root.IsAncestorOf(focus);
+        _focus.Follow(inside ? focus as Button : null);
+        if (focus != null && !inside)
         {
             _resumeHand = false;
             _returnFocus = null;
         }
         if (_menu.Visible && (focus == null || !_menu.IsAncestorOf(focus))) _menu.Hide();
         if (GodotObject.IsInstanceValid(_handFocus)) _handFocus!.GuiInput -= FromHand;
-        var holders = _ui.Hand?.CardHolderContainer;
-        _handFocus = focus == holders || (focus is NHandCardHolder && focus.GetParent() == holders) ? focus : null;
+        _handFocus = inHand ? focus : null;
         if (_handFocus != null) _handFocus.GuiInput += FromHand;
     }
 
@@ -216,7 +225,13 @@ internal sealed class SortControl : IDisposable
 
     private void Navigate(Button button, InputEvent e, Action activate)
     {
+        if (e is InputEventMouseButton { Pressed: true }) _focus.Hide();
         if (e is InputEventMouse || !e.IsPressed()) return;
+        if (e.IsActionPressed("ui_focus_next") || e.IsActionPressed("ui_focus_prev"))
+        {
+            _focus.Show();
+            return; // Godot handles Tab and Shift+Tab.
+        }
         if (e.IsActionPressed("ui_select") || e.IsActionPressed("ui_accept"))
             activate();
         else if (_menu.Visible)
@@ -226,6 +241,7 @@ internal sealed class SortControl : IDisposable
             if (e is InputEventKey { Echo: false, Keycode: Key.Up or Key.Down } arrow &&
                 page.StepRow(button, arrow.Keycode == Key.Up ? -1 : 1))
             {
+                _focus.Show();
                 button.AcceptEvent();
                 return;
             }
@@ -242,14 +258,19 @@ internal sealed class SortControl : IDisposable
             else if (e.IsActionPressed("ui_left") || e.IsActionPressed("ui_right"))
                 page.MoveFocus(button, e.IsActionPressed("ui_left") ? -1 : 1, 0);
             // NInputManager converts raw controller and keyboard events to actions in unhandled input.
-            else if (e is not InputEventAction action || Controller.AllControllerInputs.Contains(action.Action))
+            else
+            {
+                if (e is InputEventAction action && !Controller.AllControllerInputs.Contains(action.Action))
+                    button.AcceptEvent();
                 return;
+            }
         }
         else if (e.IsActionPressed("ui_left") || e.IsActionPressed("ui_right"))
             (button == _toggle ? _rule : _toggle).GrabFocus();
         else if (e.IsActionPressed("ui_up") || e.IsActionPressed("ui_cancel"))
             ReturnToHand();
         else return;
+        _focus.Show();
         button.AcceptEvent();
     }
 
@@ -301,6 +322,7 @@ internal sealed class SortControl : IDisposable
         _root.GetTree().ProcessFrame -= RefreshLock;
         _root.GetViewport().GuiFocusChanged -= OnFocus;
         OnFocus(null);
+        _focus.Dispose();
         _returnFocus = null;
     }
 

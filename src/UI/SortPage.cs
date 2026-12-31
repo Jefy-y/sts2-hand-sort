@@ -6,6 +6,7 @@ namespace HandSort;
 internal abstract class SortPage
 {
     protected const int Width = 430, Inner = Width - 36;
+    protected const int KeywordColumnWidth = (Inner - 6) / 2;
     private readonly Action<Button, Action> _bind;
     private readonly Label _title;
     private readonly Button _close;
@@ -25,8 +26,8 @@ internal abstract class SortPage
         Frame = new Panel { Name = name, Visible = false };
         menu.AddChild(Frame);
         Frame.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
-        Frame.OffsetLeft = -8 - Width;
-        Frame.OffsetRight = -8;
+        Frame.OffsetLeft = -SortControl.RightMargin - Width;
+        Frame.OffsetRight = -SortControl.RightMargin;
         Frame.OffsetBottom = -384;
         menu.Resized += FitToScreen;
         _reorder = new RowReorder(Frame);
@@ -89,14 +90,15 @@ internal abstract class SortPage
         Frame.AddChild(body);
         int lineHeight = IsEditor ? 46 : 50;
         OrderRow? row = null;
-        var handle = AddButton(body, "Handle", 2, 2, 38, lineHeight - 4, () => _reorder.Pick(row!));
+        var handle = AddButton(body, "Handle", 2, 2, 38, height - 4, () => _reorder.Pick(row!));
+        handle.ThemeTypeVariation = SortTheme.Grip;
         handle.Draw += () => SortGlyphs.Grip(handle);
         var number = Caption(body, "Number", 39, (lineHeight - 28) / 2, 25, 28, true);
-        number.ThemeTypeVariation = SortTheme.Number;
+        number.AddThemeColorOverride("font_color", IsEditor ? SortGlyphs.Gold : new Color("d6c89e"));
         Button? plus = null, cross = null;
         if (add != null)
         {
-            plus = AddButton(Frame, "Add" + id, 18, 0, IsEditor ? (Inner - 6) / 2 : Inner, IsEditor ? 40 : 46, add);
+            plus = AddButton(Frame, "Add" + id, 18, 0, IsEditor ? KeywordColumnWidth : Inner, IsEditor ? 40 : 46, add);
             plus.Alignment = HorizontalAlignment.Left;
             plus.ThemeTypeVariation = IsEditor ? SortTheme.AddKeyword : SortTheme.AddRule;
             plus.Draw += () => SortGlyphs.Plus(plus);
@@ -128,7 +130,7 @@ internal abstract class SortPage
             row.Body.ThemeTypeVariation = row.Remove == null ? SortTheme.Other : i == 0 ? SortTheme.First : SortTheme.Row;
             row.Body.Position = new(18, y);
             row.Body.Show();
-            SortCaption.Set(row.Number, (i + 1).ToString(), 20);
+            SortCaption.Set(row.Number, (i + 1).ToString(), IsEditor ? 20 : 17);
             if (row.Remove != null) row.Remove.Disabled = active.Length == 1;
             _focus.Add(new[] { row.Handle, row.Action, row.Remove }.OfType<Button>().Where(b => !b.Disabled).ToArray());
             y += (int)row.Body.Size.Y + 6;
@@ -159,18 +161,34 @@ internal abstract class SortPage
             for (int i = 0; i < available.Length; i += columns)
             {
                 var line = available[i..Math.Min(available.Length, i + columns)];
-                for (int col = 0; col < line.Length; col++) line[col].Position = new(18 + col * ((Inner + 6) / 2), y);
+                for (int col = 0; col < line.Length; col++) line[col].Position = new(18 + col * (KeywordColumnWidth + 6), y);
                 _focus.Add(line);
                 y += (int)line[0].Size.Y + 2;
             }
         }
         _footerLine.Visible = !IsEditor;
         _footerLine.Position = new(18, y + 4);
-        footer.Position = new(18, y + 11);
+        footer.Position = new((Width - footer.Size.X) / 2, y + 11);
         _focus.Add([footer]);
+        UpdateTabOrder();
         Frame.OffsetTop = Frame.OffsetBottom - footer.Position.Y - footer.Size.Y - 16;
         Frame.PivotOffset = Frame.Size;
         FitToScreen();
+    }
+
+    private void UpdateTabOrder()
+    {
+        // Link adjacent controls in display order. Godot still handles entry and exit at the ends.
+        Button? previous = null;
+        foreach (var button in _focus.SelectMany(row => row))
+        {
+            if (previous != null)
+            {
+                previous.FocusNext = previous.GetPathTo(button);
+                button.FocusPrevious = button.GetPathTo(previous);
+            }
+            previous = button;
+        }
     }
 
     internal void Hide() => Frame.Hide();
@@ -190,6 +208,7 @@ internal abstract class SortPage
     protected Button AddButton(Control parent, string name, int x, int y, int width, int height, Action action)
     {
         var button = new Button { Name = name, Position = new(x, y), Size = new(width, height), ClipText = true };
+        if (parent != Frame) button.ThemeTypeVariation = SortTheme.RowAction;
         parent.AddChild(button);
         Bind(button, action);
         return button;

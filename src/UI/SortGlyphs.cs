@@ -77,37 +77,6 @@ internal static class SortGlyphs
         canvas.DrawColoredPolygon([center - Vector2.Up * radius, center + Vector2.Right * radius,
             center + Vector2.Up * radius, center - Vector2.Right * radius], color);
 
-    internal static void Rule(Control button, SortRule rule, Vector2 center)
-    {
-        button.DrawSetTransform(center);
-        switch (rule)
-        {
-            case SortRule.Type:
-                button.DrawPolyline([new(2, 8), new(-7, 10), new(-10, -4), new(-1, -6)], Gold, 1.6f, true);
-                button.DrawColoredPolygon([new(-2, -11), new(10, -8), new(7, 8), new(-5, 5)], new("ffe3ae"));
-                Diamond(button, new(3, -2), new("8a4e36"), 3.5f);
-                break;
-            case SortRule.Energy:
-                button.DrawColoredPolygon([new(-2, -11), new(9, -11), new(2, -3), new(10, -3),
-                    new(-7, 12), new(-3, 2), new(-10, 2)], new("ffbd49"));
-                button.DrawColoredPolygon([new(-2, -11), new(6, -11), new(-2, 0), new(-8, 0)], new("fff3ae"));
-                break;
-            case SortRule.Rarity:
-                button.DrawColoredPolygon([new(-11, -3), new(-6, -9), new(6, -9), new(11, -3), new(0, 10)],
-                    new("c899ec"));
-                button.DrawColoredPolygon([new(-11, -3), new(11, -3), new(0, 10)], new("8759b4"));
-                button.DrawColoredPolygon([new(-4, -3), new(4, -3), new(0, 10)], new("af7cda"));
-                button.DrawColoredPolygon([new(-4, -3), new(0, -9), new(4, -3)], new("f6dbff"));
-                break;
-            case SortRule.Keywords:
-                button.DrawColoredPolygon([new(-11, 1), new(0, -10), new(10, -10), new(10, 0), new(-1, 11)],
-                    new("94dfe5"));
-                button.DrawCircle(new(5, -5), 2.5f, new("255267"), true, -1, true);
-                break;
-        }
-        button.DrawSetTransform(Vector2.Zero);
-    }
-
     internal static void Pencil(Button button)
     {
         button.DrawSetTransform(new(button.Size.X - 68, 23));
