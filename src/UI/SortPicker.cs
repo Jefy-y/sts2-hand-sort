@@ -16,6 +16,7 @@ internal sealed class SortPicker : SortPage
     internal SortPicker(Control menu, Action<Button, Action> bind, Action<SortPreferences> apply, Action edit, Action close)
         : base(menu, "Picker", bind, close)
     {
+        var arrow = SortTheme.Texture("res://images/packed/common_ui/sort_descending.png");
         foreach (var rule in Options)
         {
             var row = AddItem(rule.ToString(), rule == SortRule.Keywords ? 81 : 50,
@@ -28,8 +29,7 @@ internal sealed class SortPicker : SortPage
             row.Body.Draw += () => SortGlyphs.Rule(row.Body, rule, new(81, 25));
             Caption(row.Body, "Title", 102, 0, Inner - 198, 50);
             var direction = AddButton(row.Body, "Direction", Inner - 92, 2, 44, 46, () => apply(_preferences.Flip(rule)));
-            direction.Draw += () =>
-                SortGlyphs.Arrow(direction, direction.Size / 2, _preferences.IsDescending(rule), SortGlyphs.Mint);
+            direction.Draw += () => SortGlyphs.Direction(direction, arrow, _preferences.IsDescending(rule));
             row.Action = direction;
         }
 
@@ -50,13 +50,16 @@ internal sealed class SortPicker : SortPage
         _blockPlay = new CheckBox { Name = "BlockWhileSorting", Size = new(Inner, 44), ClipText = true };
         Frame.AddChild(_blockPlay);
         Bind(_blockPlay, () => apply(_preferences with { BlockWhileSorting = !_preferences.BlockWhileSorting }));
-        SortButtonStyle.Apply(_blockPlay, 12, 8, quiet: true);
-        _blockPlay.AddThemeConstantOverride("h_separation", 10);
-        _blockPlay.Draw += () =>
+        _blockPlay.AddThemeConstantOverride("h_separation", 15);
+        var ticked = SortTheme.Texture("res://images/packed/common_ui/checkbox_ticked.png");
+        var empty = SortTheme.Texture("res://images/packed/common_ui/checkbox_unticked.png");
+        if (ticked != null && empty != null)
         {
-            if (!_blockPlay.ButtonPressed)
-                _blockPlay.DrawRect(new Rect2(12, 14, 16, 16), SortGlyphs.Muted, false, 1.5f, true);
-        };
+            _blockPlay.AddThemeColorOverride("checkbox_checked_color", Colors.Transparent);
+            _blockPlay.AddThemeColorOverride("checkbox_unchecked_color", Colors.Transparent);
+            _blockPlay.Draw += () => _blockPlay.DrawTextureRect(
+                _blockPlay.ButtonPressed ? ticked : empty, new Rect2(6, 8, 28, 28), false);
+        }
     }
 
     internal void Show(bool fromEditor)
@@ -88,9 +91,9 @@ internal sealed class SortPicker : SortPage
             var name = text.RuleName(key);
             row.SetName(keywords, name, 20);
             var title = key == SortRule.Keywords ? _edit : (Control)row.Body;
-            SortButtonStyle.SetCaption(title.GetNode<Label>("Title"), name, 21);
+            SortCaption.Set(title.GetNode<Label>("Title"), name, 21);
         }
-        SortButtonStyle.SetCaption(_blockPlay, text.BlockWhileSorting, 19);
+        SortCaption.Set(_blockPlay, text.BlockWhileSorting, 19);
         RefreshSummary();
         RefreshDirections();
     }
@@ -120,7 +123,7 @@ internal sealed class SortPicker : SortPage
             if (shown < names.Length) summary += $"{separator}+{names.Length - shown}";
             if (shown == 1 || font.GetStringSize(summary, fontSize: 15).X <= _summary.Size.X)
             {
-                SortButtonStyle.SetCaption(_summary, summary, 17);
+                SortCaption.Set(_summary, summary, 17);
                 break;
             }
             shown--;

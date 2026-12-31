@@ -16,7 +16,7 @@ internal sealed class KeywordPreview : IDisposable
         new(ReferenceEqualityComparer.Instance);
     private readonly List<Label> _visible = [];
     private readonly int[] _counts = new int[Enum.GetValues<KeywordGroup>().Length];
-    private readonly StyleBoxFlat _background = SortButtonStyle.Style("132830fa", "345361", 1, 6);
+    private readonly StyleBoxFlat _background = SortTheme.Flat("1c2a32fa", "647c86", 1);
     private KeywordGroup? _highlight;
 
     internal KeywordPreview(NCombatUi ui)
@@ -55,7 +55,7 @@ internal sealed class KeywordPreview : IDisposable
                 _markers[holder] = (label, group);
                 label.AddThemeFontOverride("font", font);
                 label.Size = new(Width, Height);
-                SortButtonStyle.SetCaption(label, text.Name(group, compact: true), 19);
+                SortCaption.Set(label, text.Name(group, compact: true), 19);
                 float width = font.GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X;
                 label.Size = new(Math.Min(width + 18, Width), Height);
                 label.Show();
@@ -83,6 +83,8 @@ internal sealed class KeywordPreview : IDisposable
         };
         holder.AddChild(label);
         label.AddThemeStyleboxOverride("normal", _background);
+        label.AddThemeColorOverride("font_outline_color", SortTheme.Ink);
+        label.AddThemeConstantOverride("outline_size", 4);
         return label;
     }
 

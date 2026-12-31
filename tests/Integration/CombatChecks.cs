@@ -121,14 +121,33 @@ internal sealed partial class CombatChecks
     private void CheckFirstLaunch()
     {
         Expect(_defend, _bash, _inflame);
-        Check(_toggle is { Text: "Sort off", ButtonPressed: false } &&
-            _ui.GetNode<Button>("HandSort/Rule").Text.StartsWith("Type"), "first launch defaults");
+        var rule = _ui.GetNode<Button>("HandSort/Rule");
+        CheckCombatStyle(rule);
+        Check(_toggle is { Text: "Sort off", ButtonPressed: false } && rule.Text.StartsWith("Type"), "first launch defaults");
         Choose(SortRule.Energy);
         Expect(_defend, _bash, _inflame);
         Check(SortPreferences.Load() == new SortPreferences(false, SortRule.Energy), "rule not saved while off");
         Toggle();
         Expect(_inflame, _defend, _bash);
         Check(SortPreferences.Load() == new SortPreferences(true, SortRule.Energy), "sort state not saved");
+    }
+
+    private void CheckCombatStyle(Button rule)
+    {
+        var endTurn = _ui.EndTurnButton;
+        var frame = endTurn.GetNode<TextureRect>("Visuals/Image").Texture;
+        var label = endTurn.GetNode<Label>("Visuals/Label");
+        foreach (var button in new[] { _toggle, rule })
+        {
+            Check(button.GetThemeStylebox("normal") is StyleBoxTexture box && box.Texture == frame,
+                $"{button.Name} does not use the combat button frame");
+            Check(button.GetThemeConstant("outline_size") > 0 &&
+                button.GetThemeColor("font_outline_color") == label.GetThemeColor("font_outline_color"),
+                $"{button.Name} lacks the combat text outline");
+        }
+        Check(_toggle.GetThemeStylebox("normal") is StyleBoxTexture off &&
+            _toggle.GetThemeStylebox("pressed") is StyleBoxTexture on && off.ModulateColor != on.ModulateColor,
+            "Sort on and Sort off have the same tint");
     }
 
     private async Task CheckUpgrade()

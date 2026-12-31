@@ -9,8 +9,7 @@ namespace HandSort;
 
 internal sealed class SortControl : IDisposable
 {
-    internal const int RuleWidth = 108;
-    private const int ToggleWidth = 80;
+    private const int RuleWidth = 108, ToggleWidth = 80;
     private readonly NCombatUi _ui;
     private readonly Action<SortPreferences> _apply;
     private readonly Func<bool> _canInteract;
@@ -19,6 +18,7 @@ internal sealed class SortControl : IDisposable
     private readonly Control _root = new()
     {
         Name = "HandSort",
+        TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
         MouseFilter = Control.MouseFilterEnum.Ignore,
         AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
         LayoutDirection = Control.LayoutDirectionEnum.Ltr
@@ -26,6 +26,7 @@ internal sealed class SortControl : IDisposable
     private readonly Control _menu = new() { Name = "Menu", Visible = false };
     private readonly Button _toggle, _rule;
     private readonly Label _extra;
+    private readonly Texture2D? _chevron = SortTheme.Texture("res://images/packed/common_ui/settings_tiny_left_arrow.png");
     private readonly SortPicker _picker;
     private KeywordPanel? _panel;
     private Control? _handFocus, _returnFocus;
@@ -41,7 +42,7 @@ internal sealed class SortControl : IDisposable
         _apply = apply;
         _canInteract = canInteract;
         var label = ui.EndTurnButton?.GetNodeOrNull<Label>("Visuals/Label");
-        _baseFont = SortButtonStyle.BaseFont(label, _locale?.Language);
+        _baseFont = SortCaption.BaseFont(label, _locale?.Language);
         ui.AddChild(_root);
         _root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
@@ -51,8 +52,9 @@ internal sealed class SortControl : IDisposable
         _extra = new Label
         {
             Name = "Extra",
-            Size = new(19, 24),
-            Position = new(RuleWidth - 22, 5),
+            Size = new(15, 24),
+            Position = new(RuleWidth - 23, 4),
+            ClipText = true,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore
@@ -100,13 +102,10 @@ internal sealed class SortControl : IDisposable
     private void DrawRule()
     {
         var primary = _preferences.Rules[0];
-        if (primary == SortRule.Keywords) SortGlyphs.Rule(_rule, primary, new(10, 24), 0.66f);
-        else SortGlyphs.Arrow(_rule, new(10, 24), _preferences.IsDescending(primary),
-            _rule.Disabled ? SortGlyphs.Muted : SortGlyphs.Gold);
-        var center = _extra.Visible ? new Vector2(RuleWidth - 12, 34) : new Vector2(RuleWidth - 10, 24);
-        float y = _menu.Visible ? 2.5f : -2.5f;
-        _rule.DrawPolyline([center + new Vector2(-4, y), center - new Vector2(0, y),
-            center + new Vector2(4, y)], SortGlyphs.Muted, 2, true);
+        if (primary != SortRule.Keywords)
+            SortGlyphs.Arrow(_rule, new(12, 24), _preferences.IsDescending(primary),
+                _rule.Disabled ? SortGlyphs.Muted : SortGlyphs.Gold);
+        SortGlyphs.Chevron(_rule, _chevron, new(RuleWidth - 16, _extra.Visible ? 31 : 24), _menu.Visible);
     }
 
     internal void Update(SortPreferences preferences)
@@ -124,7 +123,8 @@ internal sealed class SortControl : IDisposable
     {
         string language = _locale?.Language ?? "eng";
         var text = ModText.For(language);
-        _root.Theme = SortButtonStyle.ThemeFor(language, _baseFont);
+        // Replacing the theme invalidates Godot's font cache before we measure the new captions.
+        _root.Theme = SortTheme.Create(_ui.EndTurnButton, SortCaption.ForLanguage(language, _baseFont));
         var keywordText = KeywordText.For(language);
         _panel?.RefreshLanguage(keywordText);
         _picker.RefreshLanguage(text, keywordText);
@@ -133,17 +133,14 @@ internal sealed class SortControl : IDisposable
 
     private void RefreshStateText(ModText text)
     {
-        SortButtonStyle.SetCaption(_toggle, _preferences.Enabled ? text.SortOn : text.SortOff);
+        SortCaption.Set(_toggle, _preferences.Enabled ? text.SortOn : text.SortOff, 18, inset: 3);
         var keywordText = KeywordText.For(_locale?.Language);
         var primary = _preferences.Rules[0];
         int additional = _preferences.Rules.Count - 1;
-        if (_extra.Visible != (additional > 0))
-        {
-            _extra.Visible = additional > 0;
-            SortButtonStyle.Apply(_rule, 18, _extra.Visible ? 22 : 16);
-        }
-        if (_extra.Visible) SortButtonStyle.SetCaption(_extra, $"+{additional}", 16);
-        SortButtonStyle.SetCaption(_rule, text.CompactName(primary, keywordText));
+        _extra.Visible = additional > 0;
+        if (_extra.Visible) SortCaption.Set(_extra, $"+{additional}", 14);
+        _rule.ThemeTypeVariation = primary == SortRule.Keywords ? SortTheme.Keywords : SortTheme.Rule;
+        SortCaption.Set(_rule, text.CompactName(primary, keywordText), 18, inset: primary == SortRule.Keywords ? 0 : 3);
         _rule.AccessibilityName = string.Join(", ", _preferences.Rules.Select(rule =>
             rule == SortRule.Keywords ? text.RuleName(rule)
             : $"{text.RuleName(rule)} {(_preferences.IsDescending(rule) ? text.Descending : text.Ascending)}"));
@@ -276,8 +273,7 @@ internal sealed class SortControl : IDisposable
         button.OffsetRight = x + width;
         button.OffsetTop = -372;
         button.OffsetBottom = -324;
-        if (toggleMode) SortButtonStyle.Apply(button, 3, 3);
-        else SortButtonStyle.Apply(button, 18, 22);
+        button.ThemeTypeVariation = toggleMode ? SortTheme.Toggle : SortTheme.Rule;
         Bind(button, action);
         return button;
     }

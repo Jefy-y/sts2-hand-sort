@@ -18,13 +18,39 @@ internal static class SortGlyphs
     {
         int sign = descending ? -1 : 1;
         canvas.DrawLine(center + new Vector2(0, 7), center - new Vector2(0, 7), color, 2.2f, true);
-        canvas.DrawPolyline([center + new Vector2(-6, -sign), center + new Vector2(0, -7 * sign),
-            center + new Vector2(6, -sign)], color, 2.2f, true);
+        canvas.DrawPolyline([center + new Vector2(-4, -sign), center + new Vector2(0, -7 * sign),
+            center + new Vector2(4, -sign)], color, 2.2f, true);
     }
 
-    internal static void Cross(Button button)
+    internal static void Chevron(Button button, Texture2D? icon, Vector2 center, bool open)
     {
-        var color = button.Disabled ? new Color("637f80") : Muted;
+        if (icon == null)
+        {
+            float y = open ? 2.5f : -2.5f;
+            button.DrawPolyline([center + new Vector2(-4, y), center - new Vector2(0, y),
+                center + new Vector2(4, y)], Muted, 2, true);
+            return;
+        }
+        button.DrawSetTransform(center, open ? Mathf.Pi / 2 : -Mathf.Pi / 2);
+        button.DrawTextureRect(icon, new Rect2(-6, -6, 12, 12), false);
+        button.DrawSetTransform(Vector2.Zero);
+    }
+
+    internal static void Direction(Button button, Texture2D? icon, bool descending)
+    {
+        if (icon == null)
+        {
+            Arrow(button, button.Size / 2, descending, Gold);
+            return;
+        }
+        button.DrawSetTransform(button.Size / 2, 0, new(1, descending ? 1 : -1));
+        button.DrawTextureRect(icon, new Rect2(-13, -9, 26, 18), false, Gold);
+        button.DrawSetTransform(Vector2.Zero);
+    }
+
+    internal static void Cross(Button button, Color? tint = null)
+    {
+        var color = button.Disabled ? new Color("637f80") : tint ?? Muted;
         var center = button.Size / 2;
         var a = new Vector2(6, 6);
         var b = a.Orthogonal();
@@ -51,9 +77,9 @@ internal static class SortGlyphs
         canvas.DrawColoredPolygon([center - Vector2.Up * radius, center + Vector2.Right * radius,
             center + Vector2.Up * radius, center - Vector2.Right * radius], color);
 
-    internal static void Rule(Control button, SortRule rule, Vector2 center, float scale = 1)
+    internal static void Rule(Control button, SortRule rule, Vector2 center)
     {
-        button.DrawSetTransform(center, 0, Vector2.One * scale);
+        button.DrawSetTransform(center);
         switch (rule)
         {
             case SortRule.Type:

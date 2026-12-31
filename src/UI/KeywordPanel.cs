@@ -35,7 +35,7 @@ internal sealed class KeywordPanel : SortPage, IDisposable
             _counts.Add(group, count);
         }
         _done = AddButton(Frame, "Done", 18, 0, Inner, 44, done);
-        SortButtonStyle.Apply(_done, primary: true);
+        _done.ThemeTypeVariation = SortTheme.Done;
     }
 
     internal void Show(SortPreferences preferences)
@@ -61,9 +61,9 @@ internal sealed class KeywordPanel : SortPage, IDisposable
         {
             string name = text.Name(key);
             row.SetName(text, name, 18);
-            SortButtonStyle.SetCaption(row.Body.GetNode<Label>("Title"), name, 19);
+            SortCaption.Set(row.Body.GetNode<Label>("Title"), name, 19);
         }
-        SortButtonStyle.SetCaption(_done, text.Done, 20);
+        SortCaption.Set(_done, text.Done, 20);
         RefreshPreview();
     }
 
@@ -81,7 +81,7 @@ internal sealed class KeywordPanel : SortPage, IDisposable
         {
             var label = _counts[group];
             string caption = _text.Count(_preview.Count(group));
-            if (view == null || label.Text != caption) SortButtonStyle.SetCaption(label, caption, 16);
+            if (view == null || label.Text != caption) SortCaption.Set(label, caption, 16);
         }
     }
 

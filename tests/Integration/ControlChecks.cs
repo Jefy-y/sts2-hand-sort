@@ -136,6 +136,9 @@ internal sealed class ControlChecks : IDisposable
             _current.Rules.SequenceEqual([SortRule.Type, SortRule.Energy]) && !ButtonAt("AddEnergy").Visible &&
             _extra.Visible && _extra.Text == "+1" && _rule.Text == "Type" && _rule.GetGlobalRect() == _ruleRect,
             "adding Energy while off changed the primary rule, focus or button geometry");
+        var primary = RowColor(type);
+        var secondary = RowColor(energy);
+        Check(primary != secondary, "the primary sort rule has no accent");
         Press("ui_right");
         Press("ui_select");
         Check(_current.IsDescending(SortRule.Energy) && !_current.IsDescending(SortRule.Type),
@@ -148,6 +151,7 @@ internal sealed class ControlChecks : IDisposable
         Check(energy.HasFocus() && _current.Rules[0] == SortRule.Energy && _rule.Text == "Energy" &&
             _rule.AccessibilityName.Contains("Descending") && _rule.AccessibilityName.Contains("Card type"),
             "controller could not move the second row and its direction to the top");
+        Check(RowColor(energy) == primary && RowColor(type) == secondary, "primary accent did not follow the move");
         Check(KeyPress(Key.Down) && _current.Rules[0] == SortRule.Type && energy.HasFocus(),
             "keyboard Down did not move the handle or leaked into navigation");
         Check(KeyPress(Key.Up) && _current.Rules[0] == SortRule.Energy && energy.HasFocus(),
@@ -157,7 +161,9 @@ internal sealed class ControlChecks : IDisposable
         Check(_current.Rules[0] == SortRule.Type && !_current.IsDescending(SortRule.Type),
             "clicking a destination row unexpectedly flipped it");
         Hit("Energy/Handle");
+        Check(RowColor(energy) != secondary, "a selected row looks unchanged");
         Check(Press("ui_cancel") && _menu.Visible && _current.Rules[0] == SortRule.Type, "cancel closed a marked row");
+        Check(RowColor(energy) == secondary, "cancel left a highlight on Energy");
         foreach (bool enabled in new[] { true, false })
         {
             var expected = _current.Flip(SortRule.Energy) with { Enabled = enabled };
@@ -172,6 +178,13 @@ internal sealed class ControlChecks : IDisposable
         KeyPress(Key.Up);
         Check(_current.Rules[0] == SortRule.Type, "keyboard Up did not return the marked row");
     }
+
+    private static Color RowColor(Button handle) => handle.GetParent<Panel>().GetThemeStylebox("panel") switch
+    {
+        StyleBoxFlat flat => flat.BgColor,
+        StyleBoxTexture textured => textured.ModulateColor,
+        _ => throw new InvalidOperationException("Missing row background.")
+    };
 
     private void CheckDragging()
     {

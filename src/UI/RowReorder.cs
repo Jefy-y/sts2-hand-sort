@@ -6,7 +6,6 @@ namespace HandSort;
 internal sealed class OrderRow(Panel body, Label number, Button handle, Button? add, Button? remove, Action<int> move)
 {
     internal Panel Body { get; } = body;
-    internal StyleBox Normal { get; } = body.GetThemeStylebox("panel");
     internal Label Number { get; } = number;
     internal Button Handle { get; } = handle;
     internal Button? Add { get; } = add;
@@ -20,7 +19,7 @@ internal sealed class OrderRow(Panel body, Label number, Button handle, Button? 
         if (Remove != null) Remove.AccessibilityName = $"{text.Remove} {name}";
         if (Add == null) return;
         Add.AccessibilityName = $"{text.Add} {name}";
-        SortButtonStyle.SetCaption(Add, name, fontSize);
+        SortCaption.Set(Add, name, fontSize);
     }
 }
 
@@ -28,7 +27,6 @@ internal sealed class OrderRow(Panel body, Label number, Button handle, Button? 
 internal sealed class RowReorder
 {
     private const float DragThreshold = 4;
-    private readonly StyleBoxFlat _marked = SortButtonStyle.Style("215a58", "ffdb87");
     private readonly ColorRect _line = new()
     {
         Color = SortGlyphs.Gold,
@@ -78,7 +76,7 @@ internal sealed class RowReorder
     private void Unmark()
     {
         if (_picked == null) return;
-        _picked.Body.AddThemeStyleboxOverride("panel", _picked.Normal);
+        _picked.Body.RemoveThemeStyleboxOverride("panel");
         _picked.Body.ZIndex = 0;
         _picked = null;
     }
@@ -87,7 +85,7 @@ internal sealed class RowReorder
     {
         if (_rows.Count <= 1) return;
         _picked = row;
-        row.Body.AddThemeStyleboxOverride("panel", _marked);
+        row.Body.AddThemeStyleboxOverride("panel", row.Body.GetThemeStylebox("picked"));
         row.Body.ZIndex = 1;
     }
 

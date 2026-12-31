@@ -63,7 +63,7 @@ internal sealed partial class CombatChecks
             Caption(rule, text.Energy);
             Choose(SortRule.Rarity);
             Caption(rule, text.Rarity);
-            Configure("AddType");
+            Configure("AddType", "AddKeywords", "AddEnergy");
             Caption(rule, text.Rarity);
             Choose(SortRule.Keywords);
             Caption(rule, KeywordText.For(language).CompactName);
@@ -139,12 +139,22 @@ internal sealed partial class CombatChecks
         var font = button.GetThemeFont("font");
         int size = button.GetThemeFontSize("font_size");
         var extent = font.GetMultilineStringSize(expected, fontSize: size);
-        var padding = button.GetThemeStylebox("normal").GetMinimumSize();
+        var style = button.GetThemeStylebox("normal");
+        var padding = style.GetMinimumSize();
         if (button is CheckBox)
             padding.X += button.GetThemeIcon("checked").GetWidth() + button.GetThemeConstant("h_separation");
         Check(button.Text == expected && Covers(font, expected), $"bad caption for {button.Name}: {expected}");
         Check(extent.X + padding.X <= button.Size.X && extent.Y + padding.Y <= button.Size.Y,
             $"caption clipped for {button.Name}: {expected} at size {size} ({extent} in {button.Size})");
+        if (button.GetNodeOrNull<Label>("Extra") is { Visible: true } extra)
+        {
+            float captionRight = style.ContentMarginLeft + (button.Size.X - padding.X + extent.X) / 2;
+            var countFont = extra.GetThemeFont("font");
+            float countWidth = countFont.GetStringSize(extra.Text, fontSize: extra.GetThemeFontSize("font_size")).X;
+            float countLeft = extra.Position.X + (extra.Size.X - countWidth) / 2;
+            Check(countWidth <= extra.Size.X && captionRight <= countLeft,
+                $"rule count {extra.Text} does not fit beside {expected} in {LocManager.Instance.Language}");
+        }
     }
 
     private static void CheckLabels(Control page, string language)

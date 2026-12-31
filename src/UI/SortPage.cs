@@ -28,7 +28,6 @@ internal abstract class SortPage
         Frame.OffsetLeft = -8 - Width;
         Frame.OffsetRight = -8;
         Frame.OffsetBottom = -384;
-        Frame.AddThemeStyleboxOverride("panel", SortButtonStyle.Style("18283afc", "deb666", 2, 15));
         menu.Resized += FitToScreen;
         _reorder = new RowReorder(Frame);
         if (back != null)
@@ -43,16 +42,18 @@ internal abstract class SortPage
         int start = back == null ? 18 : 53;
         _title = Caption(Frame, "Title", start, 10, Width - start - 79, 43);
         _title.AddThemeColorOverride("font_color", SortGlyphs.Gold);
+        _title.AddThemeColorOverride("font_outline_color", new("352819"));
+        _title.AddThemeConstantOverride("outline_size", 7);
         Frame.Draw += DrawHeader;
         _close = AddButton(Frame, "Close", Width - 55, 11, 40, 40, close);
-        _close.Draw += () => SortGlyphs.Cross(_close);
+        _close.Draw += () => SortGlyphs.Cross(_close, SortGlyphs.Gold);
         _separator = Divider();
         _footerLine = Divider();
     }
 
     private ColorRect Divider()
     {
-        var line = new ColorRect { Color = new("456074"), Size = new(Inner, 1), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var line = new ColorRect { Color = new("ad906075"), Size = new(Inner, 1), MouseFilter = Control.MouseFilterEnum.Ignore };
         Frame.AddChild(line);
         return line;
     }
@@ -61,21 +62,19 @@ internal abstract class SortPage
     {
         _close.AccessibilityName = ModText.Current.Close;
         if (_back != null) _back.AccessibilityName = keywords.Back;
-        SortButtonStyle.SetCaption(_title, text, 25);
+        SortCaption.Set(_title, text, 25);
         Frame.QueueRedraw();
     }
 
     private void DrawHeader()
     {
+        if (Frame.HasThemeStylebox("rim"))
+            Frame.GetThemeStylebox("rim").Draw(Frame.GetCanvasItem(), new Rect2(Vector2.Zero, Frame.Size));
         var text = _title.GetThemeFont("font").GetStringSize(_title.Text, fontSize: _title.GetThemeFontSize("font_size"));
         var end = new Vector2(Frame.Size.X - 65, 32);
-        Frame.DrawLine(new(_title.Position.X + text.X + 12, 32), end, new("73684e"), 1);
+        Frame.DrawLine(new(_title.Position.X + text.X + 12, 32), end, new("8b7751"), 1);
+        SortGlyphs.Diamond(Frame, end, new("896438"), 7);
         SortGlyphs.Diamond(Frame, end, SortGlyphs.Gold, 4);
-        var tip = Frame.Size - new Vector2(SortControl.RuleWidth / 2f, 1);
-        Frame.DrawPolyline([tip + new Vector2(-8, 0), tip + new Vector2(0, 8), tip + new Vector2(8, 0)],
-            new("deb666"), 2, true);
-        Frame.DrawColoredPolygon([tip + new Vector2(-7, -2), tip + new Vector2(0, 6), tip + new Vector2(7, -2)],
-            new("18283a"));
     }
 
     private void FitToScreen()
@@ -88,21 +87,18 @@ internal abstract class SortPage
     {
         var body = new Panel { Name = id, Size = new(Inner, height), Visible = false };
         Frame.AddChild(body);
-        body.AddThemeStyleboxOverride("panel", remove == null
-            ? SortButtonStyle.Style("273e50", "647f8f", 1)
-            : SortButtonStyle.Style("1b5050", "4f948e", 1));
         int lineHeight = IsEditor ? 46 : 50;
         OrderRow? row = null;
         var handle = AddButton(body, "Handle", 2, 2, 38, lineHeight - 4, () => _reorder.Pick(row!));
         handle.Draw += () => SortGlyphs.Grip(handle);
-        var number = Caption(body, "Number", 40, 0, 23, lineHeight, true);
-        number.AddThemeColorOverride("font_color", SortGlyphs.Gold);
+        var number = Caption(body, "Number", 39, (lineHeight - 28) / 2, 25, 28, true);
+        number.ThemeTypeVariation = SortTheme.Number;
         Button? plus = null, cross = null;
         if (add != null)
         {
             plus = AddButton(Frame, "Add" + id, 18, 0, IsEditor ? (Inner - 6) / 2 : Inner, IsEditor ? 40 : 46, add);
             plus.Alignment = HorizontalAlignment.Left;
-            SortButtonStyle.Apply(plus, IsEditor ? 40 : 98, 6, quiet: true);
+            plus.ThemeTypeVariation = IsEditor ? SortTheme.AddKeyword : SortTheme.AddRule;
             plus.Draw += () => SortGlyphs.Plus(plus);
         }
         if (remove != null)
@@ -129,9 +125,10 @@ internal abstract class SortPage
         for (int i = 0; i < active.Length; i++)
         {
             var row = active[i];
+            row.Body.ThemeTypeVariation = row.Remove == null ? SortTheme.Other : i == 0 ? SortTheme.First : SortTheme.Row;
             row.Body.Position = new(18, y);
             row.Body.Show();
-            SortButtonStyle.SetCaption(row.Number, (i + 1).ToString(), 20);
+            SortCaption.Set(row.Number, (i + 1).ToString(), 20);
             if (row.Remove != null) row.Remove.Disabled = active.Length == 1;
             _focus.Add(new[] { row.Handle, row.Action, row.Remove }.OfType<Button>().Where(b => !b.Disabled).ToArray());
             y += (int)row.Body.Size.Y + 6;
@@ -194,7 +191,6 @@ internal abstract class SortPage
     {
         var button = new Button { Name = name, Position = new(x, y), Size = new(width, height), ClipText = true };
         parent.AddChild(button);
-        SortButtonStyle.Apply(button, quiet: true);
         Bind(button, action);
         return button;
     }
