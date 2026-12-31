@@ -104,10 +104,9 @@ static void RowEdits()
     const SortRule type = SortRule.Type, energy = SortRule.Energy, rarity = SortRule.Rarity, keywords = SortRule.Keywords;
     var initial = new SortPreferences(false, type);
     Check(initial == default && !initial.Enabled && !initial.BlockWhileSorting &&
-        initial.Rules.SequenceEqual([type]) && initial.Groups.SequenceEqual([KeywordGroup.Unplayable,
-            KeywordGroup.Ethereal, KeywordGroup.Innate, KeywordGroup.Retain, KeywordGroup.Sly,
-            KeywordGroup.Exhaust, KeywordGroup.Eternal, KeywordGroup.Other]),
-        "Fresh settings start off with Type and keep the original seven keyword groups available.");
+        initial.Rules.SequenceEqual([type]) && !initial.IsDescending(type) &&
+        initial.Groups.SequenceEqual([KeywordGroup.Other, KeywordGroup.Unplayable]),
+        "Fresh settings start with ascending Type alone, sorting and blocking off, and Unplayable after Other.");
     Check(new SortPreferences(true, rarity, energy, rarity, (SortRule)999, type)
             .Rules.SequenceEqual([rarity, energy, type]) &&
         new SortPreferences(false, (SortRule)999) == initial,
@@ -130,6 +129,8 @@ static void RowEdits()
         "Removing and re-adding a rule preserves its direction and value equality.");
 
     const KeywordGroup other = KeywordGroup.Other, innate = KeywordGroup.Innate, retain = KeywordGroup.Retain;
+    Check(initial.Add(keywords).Add(retain).Groups.SequenceEqual([retain, other, KeywordGroup.Unplayable]),
+        "Adding Retain to the initial keyword order puts it first and keeps Unplayable last.");
     var groups = SampleGroups().Move(other, 0);
     Check(groups.Remove(other) == groups && groups.Add(innate) == groups &&
         groups.Add((KeywordGroup)999) == groups && groups.Move(retain, 4) == groups &&
@@ -151,8 +152,7 @@ static void RowEdits()
 }
 
 static SortPreferences SampleGroups() => new SortPreferences(true, SortRule.Keywords)
-    .Remove(KeywordGroup.Ethereal).Remove(KeywordGroup.Sly).Remove(KeywordGroup.Exhaust)
-    .Remove(KeywordGroup.Eternal).Move(KeywordGroup.Unplayable, 3);
+    .Add(KeywordGroup.Innate).Add(KeywordGroup.Retain);
 
 static void MultiKeyOrder()
 {
@@ -235,13 +235,14 @@ static void Descending()
 static void GroupAndRestore(SortRule rule)
 {
     var order = new HandOrder<char>();
+    var preferences = rule == SortRule.Keywords ? SampleGroups() : new SortPreferences(true, rule);
     OrderKey Key(char id) => id switch
     {
-        'A' => SortKeys.For(new(true, rule), "Attack", 0, rarity: "Rare"),
-        'B' => SortKeys.For(new(true, rule), "Skill", 1, rarity: "Common", group: KeywordGroup.Innate),
-        'C' => SortKeys.For(new(true, rule), "Power", 2, rarity: "Basic", group: KeywordGroup.Retain),
-        'D' => SortKeys.For(new(true, rule), "Attack", 3, rarity: "Common", group: KeywordGroup.Innate),
-        'E' => SortKeys.For(new(true, rule), "Attack", 2, rarity: "Common", group: KeywordGroup.Innate),
+        'A' => SortKeys.For(preferences, "Attack", 0, rarity: "Rare"),
+        'B' => SortKeys.For(preferences, "Skill", 1, rarity: "Common", group: KeywordGroup.Innate),
+        'C' => SortKeys.For(preferences, "Power", 2, rarity: "Basic", group: KeywordGroup.Retain),
+        'D' => SortKeys.For(preferences, "Attack", 3, rarity: "Common", group: KeywordGroup.Innate),
+        'E' => SortKeys.For(preferences, "Attack", 2, rarity: "Common", group: KeywordGroup.Innate),
         _ => throw new ArgumentException(nameof(id))
     };
     var hand = order.Arrange("ABCDE".ToCharArray(), Key);

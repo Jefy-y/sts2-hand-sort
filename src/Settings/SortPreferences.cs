@@ -8,10 +8,7 @@ internal readonly partial record struct SortPreferences
 {
     private static readonly ImmutableList<SortRule> DefaultRules = [SortRule.Type];
     private static readonly ImmutableList<KeywordGroup> DefaultGroups =
-    [
-        KeywordGroup.Unplayable, KeywordGroup.Ethereal, KeywordGroup.Innate, KeywordGroup.Retain,
-        KeywordGroup.Sly, KeywordGroup.Exhaust, KeywordGroup.Eternal, KeywordGroup.Other
-    ];
+        [KeywordGroup.Other, KeywordGroup.Unplayable];
 
     internal SortPreferences(bool enabled, params SortRule[] rules)
     {

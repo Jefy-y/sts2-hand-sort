@@ -91,8 +91,10 @@ internal static class Probe
         const string path = "user://HandSort.cfg";
         if (Godot.FileAccess.FileExists(path))
             throw new InvalidOperationException("Expected a fresh settings directory for the first run.");
-        if (SortPreferences.Load() != new SortPreferences(false, SortRule.Type))
-            throw new InvalidOperationException("A fresh profile did not default to sorting off with Type selected.");
+        var fresh = SortPreferences.Load();
+        if (fresh != new SortPreferences(false, SortRule.Type) ||
+            !fresh.Groups.SequenceEqual([KeywordGroup.Other, KeywordGroup.Unplayable]))
+            throw new InvalidOperationException("Unexpected sort settings or keyword order on first launch.");
 
         using var config = new ConfigFile();
         SortPreferences Read()
@@ -121,6 +123,22 @@ internal static class Probe
         config.SetValue("keywords", "Innate", "First");
         if (Read() != energy)
             throw new InvalidOperationException("Retired preview options added a rule or changed its direction.");
+
+        // An explicitly saved order is a player choice, even if it matched the old defaults.
+        string[] previousOrder = ["Unplayable", "Ethereal", "Innate", "Retain", "Sly", "Exhaust", "Eternal", "Other"];
+        config.SetValue("sort", "rules", new[] { "Keywords" });
+        config.SetValue("sort", "groups", previousOrder);
+        var previous = Read();
+        if (!previous.Enabled || !previous.Rules.SequenceEqual([SortRule.Keywords]) ||
+            !previous.Groups.Select(group => group.ToString()).SequenceEqual(previousOrder))
+            throw new InvalidOperationException("The previous full keyword order was replaced.");
+        RoundTrip(previous);
+        config.SetValue("sort", "groups", new[] { "Other" });
+        var otherOnly = Read();
+        if (!otherOnly.Groups.SequenceEqual([KeywordGroup.Other]))
+            throw new InvalidOperationException("A removed keyword was re-enabled.");
+        RoundTrip(otherOnly);
+
         config.SetValue("sort", "rules", new[] { "Type", "Keywords", "Rarity" });
         config.SetValue("sort", "groups", new[] { "Innate", "Retain", "Ethereal", "Other", "Unplayable" });
         config.SetValue("sort", "descending_rules", new[] { "Rarity" });

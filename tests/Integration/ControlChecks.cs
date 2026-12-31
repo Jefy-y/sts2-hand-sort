@@ -247,22 +247,27 @@ internal sealed class ControlChecks : IDisposable
         Hit("Keywords/Edit");
         var panel = _menu.GetNode<Control>("KeywordOrder");
         Button GroupButton(string name) => panel.GetNode<Button>(name);
+        var otherHandle = GroupButton("Other/Handle");
         Check(panel.IsVisibleInTree() && !_picker.Visible && !panel.HasNode("Other/Remove") &&
             !panel.HasNode("AddOther") && panel.GetNode<Label>("Title").Text == "Keyword order" &&
-            GroupButton("Unplayable/Handle").HasFocus(), "incorrect keyword editor or removable Other");
+            otherHandle.HasFocus(), "incorrect keyword editor or removable Other");
         Check(_ui.GetNode("HandSort").FindChildren("*", "Control", owned: false).OfType<Control>()
             .All(c => string.IsNullOrEmpty(c.TooltipText)), "Hand Sort added a hover explanation");
         Check(Press("mega_select_card_1"), "keyword panel leaked a hand shortcut");
-        var first = GroupButton("Unplayable/Handle");
-        Check(KeyPress(Key.Down) && _current.Groups[1] == KeywordGroup.Unplayable && first.HasFocus(),
+        Check(KeyPress(Key.Down) && _current.Groups[1] == KeywordGroup.Other && otherHandle.HasFocus(),
             "keyboard Down did not move the keyword");
-        Check(KeyPress(Key.Up) && _current.Groups[0] == KeywordGroup.Unplayable && first.HasFocus(),
+        Check(KeyPress(Key.Up) && _current.Groups[0] == KeywordGroup.Other && otherHandle.HasFocus(),
             "keyboard Up did not restore the keyword");
+        foreach (var name in new[] { "Ethereal", "Innate", "Retain", "Sly", "Exhaust", "Eternal" })
+        {
+            var add = GroupButton($"Add{name}");
+            Check(add.IsVisibleInTree(), $"{name} was unavailable in the initial keyword editor");
+            Click(add.GetGlobalRect().GetCenter());
+        }
         _ui.Size = new(1920, 840);
         Check(panel.GetGlobalRect().Position.Y >= 0 &&
             panel.GetGlobalRect().End.Y < _toggle.GetGlobalRect().Position.Y, "keyword editor extends off the screen");
-        var otherHandle = GroupButton("Other/Handle");
-        Drag(otherHandle, GroupButton("Unplayable/Handle").GetGlobalRect().GetCenter());
+        Drag(otherHandle, GroupButton("Ethereal/Handle").GetGlobalRect().GetCenter());
         Check(_current.Groups[0] == KeywordGroup.Other && otherHandle.HasFocus(), "scaled editor drag lost Other");
         _ui.Size = _viewport.Size;
         Click(GroupButton("Retain/Remove").GetGlobalRect().GetCenter());

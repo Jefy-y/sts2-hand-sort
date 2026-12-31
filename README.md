@@ -39,7 +39,9 @@ In either direction, **X** follows numbered costs, then cards without an energy 
 
 ### Keyword order
 
-Click the pencil on **Keywords**. Add, remove and reorder groups just like sort rules. Each card goes into **the first matching named group**. You can move **Other cards** anywhere. It takes only the cards that match none of the active groups.
+The **Keywords** rule starts with **Other cards → Unplayable**. Click the pencil to edit the order. New groups go just before **Other cards**, so adding **Retain** gives you **Retain → Other cards → Unplayable**.
+
+Each card goes into **the first matching named group**. You can move **Other cards** anywhere. It takes only the cards that match none of the active groups.
 
 The editor shows a count for each group. With sorting on, labels above the cards show where each one belongs until you leave the editor. **Retain** includes Steady cards. Temporary Retain and Sly count while active.
 

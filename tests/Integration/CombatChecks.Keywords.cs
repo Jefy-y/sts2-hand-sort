@@ -12,6 +12,11 @@ using MegaCrit.Sts2.Core.Saves;
 
 internal sealed partial class CombatChecks
 {
+    private static SortPreferences WithAllGroups(bool enabled, SortRule rule) =>
+        new SortPreferences(enabled, rule).Move(KeywordGroup.Unplayable, 0)
+            .Add(KeywordGroup.Ethereal).Add(KeywordGroup.Innate).Add(KeywordGroup.Retain)
+            .Add(KeywordGroup.Sly).Add(KeywordGroup.Exhaust).Add(KeywordGroup.Eternal);
+
     private async Task CheckAdditionalSortModes()
     {
         // Dazed matches Unplayable and Ethereal. Apparition matches Ethereal and Exhaust.
@@ -48,7 +53,7 @@ internal sealed partial class CombatChecks
         Configure("Rarity/Direction");
         Choose(SortRule.Energy);
         Expect(_bash, _defend, apparition, _inflame, offering, backstab, dazed);
-        Check(SortPreferences.Load() == new SortPreferences(true, SortRule.Energy).Flip(SortRule.Energy),
+        Check(SortPreferences.Load() == WithAllGroups(true, SortRule.Energy).Flip(SortRule.Energy),
             "removing and restoring Energy lost its direction");
         var pyre = _state.CreateCard<Pyre>(_player);
         await Generate(pyre);
@@ -61,7 +66,7 @@ internal sealed partial class CombatChecks
         Configure("Energy/Direction");
         Choose(SortRule.Rarity);
         Toggle();
-        Check(SortPreferences.Load() == new SortPreferences(true, SortRule.Rarity), "rarity mode was not saved");
+        Check(SortPreferences.Load() == WithAllGroups(true, SortRule.Rarity), "rarity mode was not saved");
         var anger = _state.CreateCard<Anger>(_player);
         await Generate(anger);
         First(anger, 8, 2);
@@ -116,12 +121,18 @@ internal sealed partial class CombatChecks
 
     private async Task CheckDynamicKeywords()
     {
+        // Only Unplayable is active. Shiv's Exhaust and Dazed's Ethereal have no priority.
+        var dazed = _state.CreateCard<Dazed>(_player);
         var shiv = _state.CreateCard<Shiv>(_player);
-        await Generate(shiv);
+        await Generate(dazed, shiv);
+        First(shiv, 5, 3);
+        Expect(_defend, _bash, _inflame, shiv, dazed);
+        await CardPileCmd.RemoveFromCombat([dazed], false);
+        await Frames(32);
         var panel = OpenKeywordOrder();
-        var named = SortPreferences.Load().Groups.Where(g => g != KeywordGroup.Other);
-        foreach (var group in named)
-            if (group != KeywordGroup.Retain) Click(panel, $"{group}/Remove");
+        Click(panel, "AddRetain");
+        Check(SortPreferences.Load().Groups.SequenceEqual([KeywordGroup.Retain, KeywordGroup.Other, KeywordGroup.Unplayable]),
+            "adding Retain changed the order of Other and Unplayable");
         await Frames(3);
         RefreshAndExpect(_defend, _bash, _inflame, shiv);
         CheckRetainCounts(panel, false);
@@ -146,7 +157,9 @@ internal sealed partial class CombatChecks
         }
         Toggle();
         Click(panel, "Retain/Remove");
-        foreach (var group in named) Click(panel, $"Add{group}");
+        Click(panel, "Unplayable/Remove");
+        foreach (var group in WithAllGroups(true, SortRule.Keywords).Groups)
+            if (group != KeywordGroup.Other) Click(panel, $"Add{group}");
         CloseKeywordOrder();
         await CardPileCmd.RemoveFromCombat([shiv], false);
         await Frames(32);
@@ -244,13 +257,13 @@ internal sealed partial class CombatChecks
         Group("Unplayable", dazed);
 
         // With only Other left, all cards tie and every named group can be added again.
-        var defaults = new SortPreferences(true, SortRule.Keywords);
-        var named = defaults.Groups.Where(group => group != KeywordGroup.Other);
+        var allGroups = WithAllGroups(true, SortRule.Keywords);
+        var named = allGroups.Groups.Where(group => group != KeywordGroup.Other);
         foreach (var name in named) Click(panel, $"{name}/Remove");
         Expect(_defend, _bash, _inflame, offering, backstab, apparition, dazed);
         Group("Other", _defend, _bash, _inflame, offering, backstab, apparition, dazed);
         foreach (var name in named) Click(panel, $"Add{name}");
-        Check(SortPreferences.Load() == defaults, "group order did not restore");
+        Check(SortPreferences.Load() == allGroups, "group order did not restore");
 
         await ClickSort(enabled: false);
         Expect(_defend, _bash, _inflame, offering, backstab, apparition, dazed);
@@ -318,10 +331,7 @@ internal sealed partial class CombatChecks
 
     private static SortPreferences RestartPreferences =>
         new SortPreferences(true, SortRule.Energy, SortRule.Keywords) { BlockWhileSorting = true }
-            .Flip(SortRule.Energy)
-            .Remove(KeywordGroup.Ethereal).Remove(KeywordGroup.Sly)
-            .Remove(KeywordGroup.Exhaust).Remove(KeywordGroup.Eternal)
-            .Move(KeywordGroup.Unplayable, 3);
+            .Flip(SortRule.Energy).Add(KeywordGroup.Innate).Add(KeywordGroup.Retain);
 
     private void SetRestartPreferences()
     {

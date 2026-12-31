@@ -296,7 +296,7 @@ internal sealed partial class CombatChecks
         extras.Clear();
         Toggle();
         Expect(_defend, _inflame);
-        Check(SortPreferences.Load() == new SortPreferences(false, SortRule.Energy), "off state not saved");
+        Check(SortPreferences.Load() == WithAllGroups(false, SortRule.Energy), "off state not saved");
         Toggle();
     }
 
