@@ -130,6 +130,7 @@ internal sealed partial class CombatChecks
         Click(panel, "Done");
         var picker = _ui.GetNode<Control>("HandSort/Menu/Picker");
         var edit = picker.GetNode<Button>("Keywords/Edit");
+        var summary = edit.GetNode<RichTextLabel>("Summary");
         foreach (string language in languages)
         {
             LocManager.Instance.SetLanguage(language);
@@ -138,6 +139,11 @@ internal sealed partial class CombatChecks
             Check(edit.HasFocus() && edit.AccessibilityName.Contains(text.Title) &&
                 preferences.Groups.All(group => edit.AccessibilityName.Contains(text.Name(group))),
                 $"the shortened summary lost its full accessible name in {language}");
+            var preview = summary.GetParsedText();
+            Check(preview.StartsWith(text.Name(preferences.Groups[0], compact: true)) && preview.Contains('+') &&
+                Covers(summary.GetThemeFont("normal_font"), preview) && summary.GetLineCount() == 1 &&
+                summary.GetContentWidth() <= summary.Size.X && summary.GetContentHeight() <= summary.Size.Y,
+                $"bad keyword preview in {language}: {preview}");
             CheckLabels(picker, language);
         }
         Click(picker, "Close");

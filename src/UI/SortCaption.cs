@@ -28,15 +28,17 @@ internal static class SortCaption
         label.Text = text;
     }
 
-    private static void FitCaption(Control control, string text, Vector2 available, int size)
+    private static void FitCaption(Control control, string text, Vector2 available, int size) =>
+        control.AddThemeFontSizeOverride("font_size", FitSize(control.GetThemeFont("font"), text, available, size));
+
+    internal static int FitSize(Font font, string text, Vector2 available, int size)
     {
-        var font = control.GetThemeFont("font");
         while (size > 12)
         {
             var extent = font.GetMultilineStringSize(text, fontSize: size);
             if (extent.X <= available.X && extent.Y <= available.Y) break;
             size--;
         }
-        control.AddThemeFontSizeOverride("font_size", size);
+        return size;
     }
 }

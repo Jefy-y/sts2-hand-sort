@@ -24,6 +24,10 @@ internal static class SortTheme
             theme.SetColor("font_outline_color", type, outline);
             theme.SetConstant("outline_size", type, type == "Label" ? 5 : 6);
         }
+        theme.SetFont("normal_font", "RichTextLabel", font);
+        theme.SetColor("default_color", "RichTextLabel", SortGlyphs.Muted);
+        theme.SetColor("font_outline_color", "RichTextLabel", outline);
+        theme.SetConstant("outline_size", "RichTextLabel", 5);
         foreach (string state in new[] { "hover", "pressed", "hover_pressed", "focus" })
             theme.SetColor($"font_{state}_color", "Button", SortGlyphs.Ivory);
         theme.SetColor("font_disabled_color", "Button", SortGlyphs.Muted);

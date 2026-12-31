@@ -10,7 +10,16 @@ internal sealed class SortPicker : SortPage
     private static readonly SortRule[] Options = [SortRule.Keywords, SortRule.Energy, SortRule.Type, SortRule.Rarity];
     private readonly Dictionary<SortRule, OrderRow> _rows = [];
     private readonly Button _edit;
-    private readonly Label _summary;
+    private readonly RichTextLabel _summary = new()
+    {
+        Name = "Summary",
+        Position = new(SummaryLeft - 2, 44),
+        Size = new(Inner - SummaryLeft - 15, 28),
+        VerticalAlignment = VerticalAlignment.Center,
+        AutowrapMode = TextServer.AutowrapMode.Off,
+        ScrollActive = false,
+        MouseFilter = Control.MouseFilterEnum.Ignore
+    };
     private readonly CheckBox _blockPlay;
     private SortPreferences _preferences;
     private ModText _text = ModText.For(null);
@@ -45,8 +54,7 @@ internal sealed class SortPicker : SortPage
         keywords.Action = _edit;
         _edit.Draw += () => SortGlyphs.Pencil(_edit);
         Caption(_edit, "Title", TitleLeft - 2, 0, TitleWidth, 46);
-        _summary = Caption(_edit, "Summary", SummaryLeft - 2, 44, Inner - SummaryLeft - 15, 28);
-        _summary.AddThemeColorOverride("font_color", SortGlyphs.Mint);
+        _edit.AddChild(_summary);
 
         _blockPlay = new CheckBox { Name = "BlockWhileSorting", Size = new(Inner, 44), ClipText = true };
         Frame.AddChild(_blockPlay);
@@ -131,19 +139,27 @@ internal sealed class SortPicker : SortPage
         var groups = _preferences.Groups;
         _edit.AccessibilityName = $"{_keywords.Title}. " + string.Join(", ", groups.Select(g => _keywords.Name(g)));
         string[] names = groups.Select(g => _keywords.Name(g, compact: true)).ToArray();
-        var font = _summary.GetThemeFont("font");
+        var font = _summary.GetThemeFont("normal_font");
         string separator = font.HasChar('›') ? " › " : " > ";
         int shown = names.Length > 4 ? 3 : names.Length;
+        string summary, suffix;
         while (true)
         {
-            string summary = string.Join(separator, names.Take(shown));
-            if (shown < names.Length) summary += $"{separator}+{names.Length - shown}";
-            if (shown == 1 || font.GetStringSize(summary, fontSize: 15).X <= _summary.Size.X)
-            {
-                SortCaption.Set(_summary, summary, 17);
-                break;
-            }
+            suffix = shown < names.Length ? $"{separator}+{names.Length - shown}" : "";
+            summary = string.Join(separator, names.Take(shown)) + suffix;
+            if (shown == 1 || font.GetStringSize(summary, fontSize: 15).X <= _summary.Size.X) break;
             shown--;
         }
+
+        _summary.Clear();
+        _summary.AddThemeFontSizeOverride("normal_font_size", SortCaption.FitSize(font, summary, _summary.Size, 17));
+        for (int i = 0; i < shown; i++)
+        {
+            if (i > 0) _summary.AddText(separator);
+            _summary.PushColor(SortGlyphs.GroupColor(_preferences, groups[i]));
+            _summary.AddText(names[i]);
+            _summary.Pop();
+        }
+        if (suffix.Length > 0) _summary.AddText(suffix);
     }
 }

@@ -292,7 +292,7 @@ internal sealed class ControlChecks : IDisposable
         Check(_current.Rules.SequenceEqual([SortRule.Keywords, SortRule.Type, SortRule.Energy, SortRule.Rarity]) &&
             _rule.Text == "Keywords" && !_picker.HasNode("Keywords/Direction") &&
             _picker.GetNode<Label>("Type/Number").Text == "2", "dragging from the top of the grip missed Type");
-        Drag(type, _picker.GetNode<Label>("Keywords/Edit/Summary").GetGlobalRect().GetCenter());
+        Drag(type, _picker.GetNode<Control>("Keywords/Edit/Summary").GetGlobalRect().GetCenter());
         Check(_current.Rules[0] == SortRule.Type, "dropping on the preview did not move Type above Keywords");
         Drag(type, _picker.GetNode<Label>("Keywords/Edit/Title").GetGlobalRect().GetCenter());
         Check(_current.Rules[0] == SortRule.Keywords && _current.Rules[1] == SortRule.Type,
@@ -301,7 +301,7 @@ internal sealed class ControlChecks : IDisposable
         Check(_current.Rules[1] == SortRule.Keywords, "quick drop from the bottom of the grip missed Type");
         Drag(keywords, type.GetGlobalRect().GetCenter());
         Check(_current.Rules[0] == SortRule.Keywords, "the center of the Keywords grip did not respond");
-        var preview = _picker.GetNode<Label>("Keywords/Edit/Summary").GetGlobalRect();
+        var preview = _picker.GetNode<Control>("Keywords/Edit/Summary").GetGlobalRect();
         Drag(type, new(preview.GetCenter().X, preview.End.Y - 3), motion: false);
         Check(_current.Rules[0] == SortRule.Type, "a quick drop near the bottom of the preview missed Keywords");
         var title = _picker.GetNode<Label>("Keywords/Edit/Title").GetGlobalRect();
@@ -401,7 +401,7 @@ internal sealed class ControlChecks : IDisposable
             "keyword handle and controller destination");
         Check(Press("ui_cancel") && ButtonAt("Keywords/Edit").HasFocus() && _picker.IsVisibleInTree(),
             "keyword cancel did not return to the pencil");
-        var summary = _picker.GetNode<Label>("Keywords/Edit/Summary");
+        var summary = _picker.GetNode<RichTextLabel>("Keywords/Edit/Summary");
         Check(ButtonAt("Keywords/Edit").GetGlobalRect().Encloses(summary.GetGlobalRect()),
             "the pencil focus border crosses the keyword summary");
         var grip = ButtonAt("Keywords/Handle").GetGlobalRect();
@@ -417,7 +417,8 @@ internal sealed class ControlChecks : IDisposable
             "the Keywords grip must be centered beside both lines without covering the preview");
         Check(preview.Position.X >= number.Position.X && preview.Position.X <= number.GetCenter().X &&
             preview.Position.Y >= number.End.Y, "the keyword preview must start under the priority number");
-        Check(summary.Text.StartsWith("Others") &&
+        var caption = summary.GetParsedText();
+        Check(caption.StartsWith("Others") && caption.EndsWith("+5") &&
             ButtonAt("Keywords/Edit").AccessibilityName.Contains("Eternal"), "lost compact or full group order");
         Click(new(preview.Position.X + 5, preview.GetCenter().Y));
         Check(panel.IsVisibleInTree(), "clicking the first word of the preview did not open the editor");
